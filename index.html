@@ -521,7 +521,7 @@ function list(){
   if(!promos.length)kd.append(h("div",{class:"inl",style:"margin-top:8px"},h("button",{class:"g",onclick:()=>{promos.push({all:true,except:["Tasarım ücreti"],buy:5,free:1});savePromos();kopen=true;render()}},"Varsayılan kampanyayı geri yükle (tüm ürünler 5 al 1 hediye, Tasarım ücreti hariç)")));
   app.append(kd);
   const fi=h("input",{type:"file",accept:".json",style:"display:none"});fi.onchange=()=>restore(fi.files[0]);
-  app.append(h("h2",{},"Yedekleme"),h("div",{class:"inl"},h("button",{onclick:bkPick},"Otomatik yedek klasörü seç"),h("button",{class:"g",onclick:backup},"Yedek indir"),h("button",{class:"g",onclick:()=>fi.click()},"Yedekten yükle"),fi),h("p",{class:"mut",id:"bks"},bkText()),h("p",{class:"mut"},"Her sipariş, ödeme veya müşteri değişikliğinden sonra seçtiğiniz klasöre Atlas-Cari-SON.json ve günlük dosya yazılır, son "+BK_KEEP+" günün dosyası tutulur. Ayrıca program açıldığında ve değişiklik yapıldıkça en fazla 10 dakikada bir saatli geçmiş kopya (Atlas-Cari-tarih_saat-dakika.json, son "+BK_SNAP+" kopya) alınır. Bir hata yaparsanız Yedekten yükle ile hatadan önceki saatli kopyayı seçin."),h("p",{class:"mut"},"Son yedek: "+(lb||"yok")));
+  app.append(h("h2",{},"Yedekleme"),h("div",{class:"inl"},h("button",{onclick:bkPick},"Otomatik yedek klasörü seç"),h("button",{class:"g",onclick:backup},"Yedek indir"),h("button",{class:"g",onclick:()=>fi.click()},"Yedekten yükle"),h("button",{class:"g",onclick:()=>window.__cloudPw&&window.__cloudPw()},"Şifremi değiştir"),fi),h("p",{class:"mut",id:"bks"},bkText()),h("p",{class:"mut"},"Her sipariş, ödeme veya müşteri değişikliğinden sonra seçtiğiniz klasöre Atlas-Cari-SON.json ve günlük dosya yazılır, son "+BK_KEEP+" günün dosyası tutulur. Ayrıca program açıldığında ve değişiklik yapıldıkça en fazla 10 dakikada bir saatli geçmiş kopya (Atlas-Cari-tarih_saat-dakika.json, son "+BK_SNAP+" kopya) alınır. Bir hata yaparsanız Yedekten yükle ile hatadan önceki saatli kopyayı seçin."),h("p",{class:"mut"},"Son yedek: "+(lb||"yok")));
   app.append(h("h2",{},"Sıfırlama"),h("div",{class:"card warn"},h("div",{class:"mut"},"Test verilerini temizleyip temiz başlamak içindir. Sıfırlamadan önce otomatik olarak bir yedek dosyası indirilir. Fiyat listesi ve kampanyalar silinmez."),h("div",{class:"inl",style:"margin-top:8px"},h("button",{class:"d",onclick:()=>typeConfirm("Siparişler, tahsilatlar ve yıllık ciro sıfırlansın mı?","Tüm müşterilerin siparişleri, tahsilatları, kapatılan hesapları ve yıllık ciro kayıtları silinir, hepsi 0 olur. Müşteri listesi (isim, telefon, fatura bilgisi, özel fiyatlar) kalır.",resetMoves)},"Siparişleri, tahsilatları ve yıllık ciroyu sıfırla (müşteriler kalsın)"),h("button",{class:"d",onclick:()=>typeConfirm("HER ŞEY sıfırlansın mı?","Tüm müşteriler, siparişler, tahsilatlar ve yıllık ciro silinir. Program ilk günkü gibi boş olur. Yalnızca fiyat listesi ve kampanyalar kalır.",resetAll)},"Her şeyi sıfırla (müşteriler dahil)"))));
   app=ROOT;root.append(h("div",{class:"cols lst"},A,M,B));
 }
@@ -947,6 +947,30 @@ async function main(){
     unsubs.push(F.onSnapshot(cCol,{includeMetadataChanges:true},snap=>{reconcile(snap);status(snap)},fail));
     unsubs.push(F.onSnapshot(sRef,{includeMetadataChanges:true},reconcileS,fail));
   }
+  window.__cloudPw=function(){
+    const u=auth.currentUser;if(!u||!u.email){alert("Önce giriş yapmalısın.");return}
+    const st="flex:none;width:100%";
+    const cur=$("input",{type:"password",placeholder:"Mevcut şifre",autocomplete:"current-password",style:st});
+    const n1=$("input",{type:"password",placeholder:"Yeni şifre (en az 6 karakter)",autocomplete:"new-password",style:st});
+    const n2=$("input",{type:"password",placeholder:"Yeni şifre (tekrar)",autocomplete:"new-password",style:st});
+    const msg=$("p",{class:"mut",style:"min-height:18px;margin:0;color:var(--bad)"});
+    const ok=$("button",{type:"submit"},"Şifreyi değiştir");
+    const no=$("button",{type:"button",class:"g",onclick:()=>box.remove()},"Vazgeç");
+    const form=$("form",{style:"display:flex;flex-direction:column;gap:10px"},cur,n1,n2,msg,$("div",{class:"inl"},ok,no));
+    const box=$("div",{class:"mdl",style:"z-index:90"},$("div",{class:"card"},$("h1",{style:"font-size:19px"},"Şifre değiştir"),$("p",{class:"mut"},u.email),form));
+    form.onsubmit=async ev=>{ev.preventDefault();msg.style.color="var(--bad)";msg.textContent="";
+      if(n1.value.length<6){msg.textContent="Yeni şifre en az 6 karakter olmalı.";return}
+      if(n1.value!==n2.value){msg.textContent="Yeni şifreler aynı değil.";return}
+      if(n1.value===cur.value){msg.textContent="Yeni şifre mevcut şifreyle aynı olamaz.";return}
+      ok.disabled=true;
+      try{
+        await Au.reauthenticateWithCredential(u,Au.EmailAuthProvider.credential(u.email,cur.value));
+        await Au.updatePassword(u,n1.value);
+        msg.style.color="var(--ok)";msg.textContent="Şifre değiştirildi.";setTimeout(()=>box.remove(),1500);
+      }catch(e){const c=e&&e.code||"";ok.disabled=false;
+        msg.textContent=(c==="auth/invalid-credential"||c==="auth/wrong-password")?"Mevcut şifre hatalı.":c==="auth/weak-password"?"Yeni şifre çok zayıf.":c==="auth/network-request-failed"?"İnternet bağlantısı yok.":c==="auth/too-many-requests"?"Çok fazla deneme yapıldı, biraz bekleyip tekrar dene.":"Şifre değiştirilemedi ("+c+")"}};
+    document.body.append(box);cur.focus();
+  };
   chip.onclick=()=>{if(auth.currentUser&&confirm("Bu cihazdan çıkış yapılsın mı? (Veriler bulutta kalır)"))Au.signOut(auth)};
   window.addEventListener("online",()=>status(lastSnap));
   window.addEventListener("offline",()=>status(lastSnap));
