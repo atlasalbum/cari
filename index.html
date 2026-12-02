@@ -183,6 +183,7 @@ function bkUI(){
   const t=document.getElementById("bks");if(t)t.textContent=bkText();
 }
 async function bkInit(){
+  if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)){bkState="na";bkUI();return}
   if(window.__EXE){bkState="ok";try{window.bkSrv(await(await fetch("/api/yedek-durum")).json())}catch(e){bkUI()}return}
   if(!window.showDirectoryPicker){bkState="na";bkUI();return}
   try{bkDir=await idbGet("dir")}catch(e){bkDir=null}
