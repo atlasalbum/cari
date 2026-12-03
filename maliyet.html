@@ -82,7 +82,7 @@ tfoot td{font-weight:700;border-bottom:0}
 
   <section class="card" aria-labelledby="okh">
     <h2 id="okh" style="margin:0 0 4px;font-size:22px">Okul albümü hesapla</h2>
-    <p class="note" style="margin:0 0 14px">Tek albüm, küçük albüm ve kargo yok. Kasada MDF yerine mukavva, bristol yaprak + 1 adet.</p>
+    <p class="note" style="margin:0 0 14px">Tek albüm, küçük albüm ve kargo yok. Kasada MDF yerine mukavva, bristol yaprak + 1 adet. Kesim yüksekliği 24,5 / 29,5 cm.</p>
     <div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       <label><small>Ebat</small><select id="oEbat"></select></label>
       <label><small>Yaprak</small><input id="oYap" type="number" min="1" max="30" value="1" inputmode="numeric"></label>
@@ -159,16 +159,18 @@ const perM=h=>{const[e,m]=roll(h);const banyo=P.banyoKoli/P.banyoAdet/P.paketBan
 function fit(W,H,a,b){let best=0;for(const[w,h]of[[W,H],[H,W]])for(const[p,q]of[[a,b],[b,a]])for(let k=0;k<=Math.floor(h/q);k++){const r=h-k*q;const n=Math.floor(w/p)*k+Math.max(Math.floor(w/q)*Math.floor(r/p),Math.floor(w/p)*Math.floor(r/q));if(n>best)best=n}return best||1}
 function fab(a,b,pr=P.kumTL){let best=Infinity;for(const[x,y]of[[a,b],[b,a]]){const n=Math.floor(P.kumEn/x);if(n>0)best=Math.min(best,y/100*pr/n)}return best}
 function album(h,w,big,n,okul){
-  const H=h==25?25.4:30.5,hh=big?H:15.2,L=big?w:w/2,fh=big?hh+4:19,mw=L/2-1.5;
+  const H=h==25?25.4:30.5,hh=big?H:15.2,L=big?w:w/2,mw=L/2-1.5;
+  const ch=okul?(h==25?24.5:29.5):hh; // okul: kesim yüksekliği 1 cm küçük (24,5 / 29,5)
+  const fh=big?ch+4:19;
   return {
     'Baskı + banyo':n*L/100*perM(hh),
-    'Bristol':(okul?n+1:n+3)*P.brisTL/P.brisAdet/fit(70,100,hh,L/2),
-    'Baskı tutkalı':2*n*hh*L/1e4*P.tutGr/1000*P.tutTL/P.tutKg,
-    [okul?'Kasa mukavvası':'MDF']:okul?2*P.mukTL/fit(70,100,hh,mw):2*P.mdfTL/fit(85,105,big?hh:15,mw),
+    'Bristol':(okul?n+1:n+3)*P.brisTL/P.brisAdet/fit(70,100,ch,L/2),
+    'Baskı tutkalı':2*n*ch*L/1e4*P.tutGr/1000*P.tutTL/P.tutKg,
+    [okul?'Kasa mukavvası':'MDF']:okul?2*P.mukTL/fit(70,100,ch,mw):2*P.mdfTL/fit(85,105,big?hh:15,mw),
     'Kumaş':fab(fh,L+6,okul?P.okKumTL:P.kumTL),
     'Kasa tutkalı':fh*(L+6)/1e4*P.kasMl*P.kasTL/(P.kasL*1000),
     'Kapak baskısı':mw/100*perM(hh),
-    'Kapak mukavvası':P.mukTL/fit(70,100,big?hh:15,mw),
+    'Kapak mukavvası':P.mukTL/fit(70,100,big?ch:15,mw),
     'Lazer':big?P.lzB:P.lzK};
 }
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
@@ -195,7 +197,7 @@ function all(){
   const tbl=(big,ttl)=>`<h3 style="font-size:15px;margin:10px 0 6px">${ttl}</h3><div class="scroll"><table><thead><tr><th>Ebat</th>${ks.map(k=>`<th class="num">${k}</th>`).join('')}<th class="num">Toplam</th></tr></thead><tbody>${SIZES.map(([h,w])=>{const a=album(h,w,big,10);return `<tr><td>${big?h+'x'+w:(h/2)+'x'+(w/2)}</td>${ks.map(k=>`<td class="num">${tl(a[k])}</td>`).join('')}<td class="num"><b>${tl(sum(a))}</b></td></tr>`}).join('')}</tbody></table></div>`;
   const sumT=`<h3 style="font-size:15px;margin:16px 0 6px">Toplam (kutu dahil)</h3><div class="scroll"><table><thead><tr><th>Ebat</th><th class="num">Tek albüm</th><th class="num">Set (1 büyük + 2 küçük)</th></tr></thead><tbody>${SIZES.map(([h,w])=>{const b=sum(album(h,w,true,10)),k=sum(album(h,w,false,10));return `<tr><td>${h}x${w}</td><td class="num">${tl(b+P.kutu)}</td><td class="num"><b>${tl(b+2*k+P.kutu)}</b></td></tr>`}).join('')}</tbody></table></div>`;
   $('all').innerHTML=tbl(true,'Büyük albüm')+tbl(false,'Küçük aile albümü (1 adet)')+sumT+
-  `<p class="note">Kurallar: baskı tam ebat (rulo eni 30,5 / 25,4 / 15,2 cm); bristol yaprak + 3 adet, sayfa yarısı ölçüsünde; MDF 2 adet, kapalı genişlik − 1,5 cm sırt payı, küçüklerde 15 cm yükseklik; kumaş yükseklik + 4, açık boy + 6 cm; kapak baskısı ve altındaki mukavva ön kapak MDF ölçüsünde. Okul albümünde kasa için 2 adet mukavva, MDF ile aynı ölçüde. Kira ve elektrik albüm maliyetine dahil değildir.</p>`;
+  `<p class="note">Kurallar: baskı tam ebat (rulo eni 30,5 / 25,4 / 15,2 cm); bristol yaprak + 3 adet, sayfa yarısı ölçüsünde; MDF 2 adet, kapalı genişlik − 1,5 cm sırt payı, küçüklerde 15 cm yükseklik; kumaş yükseklik + 4, açık boy + 6 cm; kapak baskısı ve altındaki mukavva ön kapak MDF ölçüsünde. Okul albümünde kasa için 2 adet mukavva; okulda bristol, mukavva ve kumaş yüksekliği 1 cm küçük kesilir (24,5 / 29,5 cm). Kira ve elektrik albüm maliyetine dahil değildir.</p>`;
 }
 let edit=false;
 function params(){
