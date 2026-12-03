@@ -289,7 +289,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 let gone={o:[],p:[]},yr=new Date().getFullYear(),popen=false,ppopen=false;
 let WEB=[],WEB_ERR="",wq="",rp="ciro",rall=false,rq="";
 window.__webSet=l=>{WEB=l;WEB_ERR="";if(!cur)render()};
-window.__webErr=e=>{WEB_ERR=e;if(!cur&&tab==="year")render()};
+window.__webErr=e=>{WEB_ERR=e;if(!cur&&(tab==="year"||tab==="web"))render()};
 const webY=x=>+String(x.date||"").slice(0,4),webM=x=>+String(x.date||"").slice(5,7)-1;
 try{const a=JSON.parse(localStorage.getItem(K+".prices"));if(Array.isArray(a)&&a.length)PRICES=a}catch(e){}
 try{const g=JSON.parse(localStorage.getItem(K+".gone"));if(g&&g.o&&g.p)gone=g}catch(e){}
@@ -478,8 +478,8 @@ function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(
 function totals(c){const o=(c.orders||[]).reduce((s,x)=>s+x.qty*x.unit-(x.discount||0),0),p=(c.payments||[]).reduce((s,x)=>s+x.amount,0);return{o,p,k:o-p}}
 function arm(label,fn,cls){let t;const b=h("button",{class:cls||"d sm"},label);b.onclick=()=>{if(b.dataset.a){fn();return}b.dataset.a=1;b.textContent="Emin misin?";t=setTimeout(()=>{delete b.dataset.a;b.textContent=label},3000)};return b}
 function bal(k){return h("b",{class:k>0?"pos":"neg"},fmt(k))}
-function render(){const keep=window.scrollY;app=ROOT;app.textContent="";const c=cur&&customers.find(c=>c.id===cur);c?detail(c):(cur=null,tab==="debt"?debt():tab==="year"?year():tab==="prep"?prep():list());stripe();window.scrollTo(0,keep)}
-function tabs(){return h("div",{class:"tabs"},h("button",{class:tab==="list"?"":"g",onclick:()=>{tab="list";render()}},"Müşteriler"),h("button",{class:tab==="debt"?"":"g",onclick:()=>{tab="debt";render()}},"Toplam alacak"),h("button",{class:tab==="year"?"":"g",onclick:()=>{tab="year";render()}},"Yıllık rapor"),h("button",{class:tab==="prep"?"":"g",onclick:()=>{tab="prep";render()}},"Hazırlanacaklar"+(customers.reduce((s,c)=>s+prepCount(c),0)?" ("+customers.reduce((s,c)=>s+prepCount(c),0)+")":"")))}
+function render(){const keep=window.scrollY;app=ROOT;app.textContent="";const c=cur&&customers.find(c=>c.id===cur);c?detail(c):(cur=null,tab==="debt"?debt():tab==="year"?year():tab==="prep"?prep():tab==="web"?web():list());stripe();window.scrollTo(0,keep)}
+function tabs(){return h("div",{class:"tabs"},h("button",{class:tab==="list"?"":"g",onclick:()=>{tab="list";render()}},"Müşteriler"),h("button",{class:tab==="debt"?"":"g",onclick:()=>{tab="debt";render()}},"Toplam alacak"),h("button",{class:tab==="year"?"":"g",onclick:()=>{tab="year";render()}},"Yıllık rapor"),h("button",{class:tab==="prep"?"":"g",onclick:()=>{tab="prep";render()}},"Hazırlanacaklar"+(customers.reduce((s,c)=>s+prepCount(c),0)?" ("+customers.reduce((s,c)=>s+prepCount(c),0)+")":"")),h("button",{class:tab==="web"?"":"g",onclick:()=>{tab="web";render()}},"Site siparişleri"+(WEB.length?" ("+WEB.filter(x=>webY(x)===new Date().getFullYear()).length+")":"")))}
 function typeConfirm(title,msg,fn){
   const inp=h("input",{placeholder:"Onay için SIFIRLA yazın"});
   const ok=h("button",{class:"d"},"Sıfırla");ok.disabled=true;
@@ -834,18 +834,37 @@ function year(){
     app.append(h("h2",{},yr+" · Atölye ürün adetleri"),inp,box);
     if(W.length)app.append(h("button",{class:"g",style:"width:100%;margin-top:10px",onclick:()=>{rp="site";render()}},"🌐 Site siparişleri: "+W.length+" adet →"));
     app.append(h("p",{class:"mut"},"Ürüne dokunun, müşteri dökümü açılır. Hediyeler asıl ürüne dahildir; indirim ve tasarım satırları sayılmaz."+(noI?" Eski silinen müşterilerin ürün adedi kayıtlı değildir (ciroya dahildir).":"")));
-  }else sitePanel(W);
+  }else{
+    const mn=Array(12).fill(0),mpd=Array(12).fill(0);W.forEach(x=>{const i=webM(x);if(i<0)return;mn[i]++;if(x.paid)mpd[i]+=+x.amount||0});
+    const sp=sum(mpd);
+    app.append(h("h2",{},yr+" · Site satışları (aylık)"),chart([[ms,"var(--acc)"]]));
+    if(WEB_ERR)app.append(h("div",{class:"card warn",style:"margin-top:10px"},"Site siparişleri okunamadı ("+WEB_ERR+")"));
+    app.append(h("div",{class:"mut",style:"margin-top:6px"},"Ödenen "+fmt(sp)+(tS-sp>0?" · bekleyen "+fmt(tS-sp):"")));
+    const box=h("div",{class:"card",style:"margin-top:12px"});let any=0;
+    MONTHS.forEach((m,i)=>{if(!mn[i])return;any=1;box.append(h("div",{class:"line"},h("div",{style:"flex:1"},h("b",{},m),h("small",{style:"display:block;color:var(--mut)"},mn[i]+" sipariş")),h("div",{style:"text-align:right"},h("b",{},fmt(ms[i])),h("small",{style:"display:block;color:"+(ms[i]-mpd[i]>0?"var(--bad)":"var(--mut)")},ms[i]-mpd[i]>0?"bekleyen "+fmt(ms[i]-mpd[i]):"ödendi"))))});
+    if(!any)box.append(h("div",{class:"empty"},"Bu yıl için site satışı yok."));
+    app.append(h("h2",{},"Aylar"),box,h("button",{class:"g",style:"width:100%;margin-top:10px",onclick:()=>{tab="web";render()}},"Sipariş ayrıntıları → Site siparişleri"));
+  }
   app=ROOT;root.append(h("div",{class:"cols lst"},A,M));
 }
-function sitePanel(W){
+function web(){
+  app.append(h("div",{class:"top"},brand()),tabs());
+  const root=app,A=h("div",{class:"a"}),M=h("div",{class:"main"});app=A;
+  const ys=[...new Set([new Date().getFullYear(),...WEB.map(webY)])].filter(Boolean).sort((a,b)=>b-a);
+  if(!ys.includes(yr))yr=ys[0];
+  const W=WEB.filter(x=>webY(x)===yr).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const tot=W.reduce((s,x)=>s+(+x.amount||0),0),paid=W.filter(x=>x.paid).reduce((s,x)=>s+(+x.amount||0),0);
-  if(WEB_ERR)app.append(h("div",{class:"card warn"},h("b",{},"Site siparişleri okunamadı. "),"("+WEB_ERR+")"));
-  app.append(h("h2",{},yr+" · Site satışları"),h("div",{class:"mut"},W.length+" sipariş · ödenen "+fmt(paid)+(tot-paid>0?" · bekleyen "+fmt(tot-paid):"")));
-  const grp=(title,key)=>{const m=new Map();W.forEach(x=>{const k=key(x)||"(belirtilmemiş)";const g=m.get(k)||{n:0,t:0};g.n++;g.t+=+x.amount||0;m.set(k,g)});
+  const sel=h("select");ys.forEach(y=>sel.append(h("option",y===yr?{value:y,selected:""}:{value:y},String(y))));sel.onchange=()=>{yr=+sel.value;render()};
+  app.append(h("div",{class:"inl"},h("span",{class:"mut"},"Yıl"),sel));
+  if(WEB_ERR)app.append(h("div",{class:"card warn",style:"margin-top:10px"},h("b",{},"Site siparişleri okunamadı. "),"("+WEB_ERR+")"));
+  app.append(h("div",{class:"card hero",style:"text-align:center;margin-top:10px"},h("div",{class:"mut"},yr+" site siparişleri"),h("div",{class:"big"},W.length+" sipariş"),h("div",{class:"mut"},"Tutar "+fmt(tot)+" · ödenen "+fmt(paid)+(tot-paid>0?" · bekleyen "+fmt(tot-paid):""))));
+  const grp=(title,key)=>{const m=new Map();W.forEach(x=>{const k=key(x)||"(belirtilmemiş)";m.set(k,(m.get(k)||0)+1)});
     const d=h("details",{class:"mrow"},h("summary",{},h("b",{},title)," ",h("small",{class:"mut"},"("+m.size+")")));
-    [...m].sort((a,b)=>b[1].n-a[1].n).forEach(([k,g])=>d.append(h("div",{class:"line",style:"padding-left:12px"},h("span",{},k),h("div",{style:"text-align:right"},h("b",{},g.n+" adet"),h("small",{style:"display:block;color:var(--mut)"},fmt(g.t))))));return d};
-  if(W.length)app.append(h("div",{class:"card",style:"margin-top:10px"},grp("Paket / boyuta göre",x=>String(x.pkg||"").split(" · ")[0]),grp("Ebata göre",x=>String(x.pkg||"").split(" · ").slice(1).join(" · ")),grp("Kumaşa göre",x=>x.fabric),grp("Modele göre",x=>x.model)));
-  const inp=h("input",{placeholder:"Sipariş no, müşteri, kumaş ara…",value:wq,style:"margin-top:12px;width:100%"});
+    [...m].sort((a,b)=>b[1]-a[1]).forEach(([k,n])=>d.append(h("div",{class:"line",style:"padding-left:12px"},h("span",{},k),h("b",{},n+" adet"))));return d};
+  if(W.length)app.append(h("h2",{},"İş içerikleri"),h("div",{class:"card"},grp("Paket türüne göre",x=>String(x.pkg||"").split(" · ")[0]),grp("Ebata göre",x=>String(x.pkg||"").split(" · ").slice(1).join(" · ")),grp("Kumaşa göre",x=>x.fabric),grp("Modele göre",x=>x.model)));
+  app.append(h("p",{class:"mut"},"Siparişler atlasalbum.com.tr e-postalarından ~10 dakikada bir otomatik gelir. Tutarlar «Yıllık rapor» ekranına da dahildir."));
+  app=M;
+  const inp=h("input",{placeholder:"Sipariş no, müşteri, kumaş ara…",value:wq,style:"width:100%"});
   const box=h("div",{class:"card",style:"margin-top:8px"});
   const fill=()=>{box.textContent="";const t=wq.trim().toLocaleLowerCase("tr");
     const L=W.filter(x=>!t||[x.no,x.customer,x.model,x.fabric,x.pkg,x.cover].join(" ").toLocaleLowerCase("tr").includes(t));
@@ -859,7 +878,8 @@ function sitePanel(W){
           arm("Sil",()=>{window.__webDel&&window.__webDel(x.id)},"d sm"))))});
     if(!L.length)box.append(h("div",{class:"empty"},WEB.length?"Bu yıl için kayıt yok.":"Henüz site siparişi aktarılmadı."))};
   inp.oninput=()=>{wq=inp.value;fill()};fill();
-  app.append(inp,box,h("p",{class:"mut"},"Siparişler atlasalbum.com.tr e-postalarından ~10 dakikada bir otomatik gelir. «Sil» deneme siparişlerini kaldırır; tekrar eklenmez."));
+  app.append(h("h2",{},"Siparişler"),inp,box,h("p",{class:"mut"},"«Sil» deneme siparişlerini kaldırır; tekrar eklenmez ve ciroya sayılmaz."));
+  app=ROOT;root.append(h("div",{class:"cols lst"},A,M));
 }
 render();
 bkInit();
