@@ -290,7 +290,9 @@ let customers=[],cur=null,q="",tab="list",fopen=false,flt="all";
 try{customers=JSON.parse(localStorage.getItem(K)||"[]");customers.forEach(c=>{delete c.ordManual})}catch(e){customers=[]}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 let gone={o:[],p:[]},yr=new Date().getFullYear(),popen=false,ppopen=false;
-let WEB=[],WEB_ERR="",wq="",rp="ciro",rall=false,rq="";
+let WEB=[],WEB_ERR="",wq="",rp="ciro",rall=false,rq="",QS=[];
+window.__qSet=l=>{QS=l.sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));if(!cur)render()};
+const qNew=()=>QS.filter(x=>x.status==="new").length;
 window.__webSet=l=>{WEB=l;WEB_ERR="";if(!cur)render()};
 window.__webErr=e=>{WEB_ERR=e;if(!cur&&(tab==="year"||tab==="web"))render()};
 const webY=x=>+String(x.date||"").slice(0,4),webM=x=>+String(x.date||"").slice(5,7)-1;
@@ -482,7 +484,7 @@ function totals(c){const o=(c.orders||[]).reduce((s,x)=>s+x.qty*x.unit-(x.discou
 function arm(label,fn,cls){let t;const b=h("button",{class:cls||"d sm"},label);b.onclick=()=>{if(b.dataset.a){fn();return}b.dataset.a=1;b.textContent="Emin misin?";t=setTimeout(()=>{delete b.dataset.a;b.textContent=label},3000)};return b}
 function bal(k){return h("b",{class:k>0?"pos":"neg"},fmt(k))}
 function render(){const keep=window.scrollY;app=ROOT;app.textContent="";const c=cur&&customers.find(c=>c.id===cur);c?detail(c):(cur=null,tab==="debt"?debt():tab==="year"?year():tab==="prep"?prep():tab==="web"?web():list());stripe();window.scrollTo(0,keep)}
-function tabs(){return h("div",{class:"tabs"},h("button",{class:tab==="list"?"":"g",onclick:()=>{tab="list";render()}},"Müşteriler"),h("button",{class:tab==="debt"?"":"g",onclick:()=>{tab="debt";render()}},"Toplam alacak"),h("button",{class:tab==="year"?"":"g",onclick:()=>{tab="year";render()}},"Yıllık rapor"),h("button",{class:tab==="prep"?"":"g",onclick:()=>{tab="prep";render()}},"Hazırlanacaklar"+(customers.reduce((s,c)=>s+prepCount(c),0)?" ("+customers.reduce((s,c)=>s+prepCount(c),0)+")":"")),h("button",{class:tab==="web"?"tw":"g tw",onclick:()=>{tab="web";render()}},"Site siparişleri"+(WEB.length?" ("+WEB.filter(x=>webY(x)===new Date().getFullYear()).length+")":"")))}
+function tabs(){return h("div",{class:"tabs"},h("button",{class:tab==="list"?"":"g",onclick:()=>{tab="list";render()}},"Müşteriler"),h("button",{class:tab==="debt"?"":"g",onclick:()=>{tab="debt";render()}},"Toplam alacak"),h("button",{class:tab==="year"?"":"g",onclick:()=>{tab="year";render()}},"Yıllık rapor"),h("button",{class:tab==="prep"?"":"g",onclick:()=>{tab="prep";render()}},"Hazırlanacaklar"+(customers.reduce((s,c)=>s+prepCount(c),0)?" ("+customers.reduce((s,c)=>s+prepCount(c),0)+")":"")),h("button",{class:tab==="web"?"tw":"g tw",onclick:()=>{tab="web";render()}},"Site siparişleri"+(WEB.length?" ("+WEB.filter(x=>webY(x)===new Date().getFullYear()).length+")":"")+(qNew()?" · 💬"+qNew():"")))}
 function typeConfirm(title,msg,fn){
   const inp=h("input",{placeholder:"Onay için SIFIRLA yazın"});
   const ok=h("button",{class:"d"},"Sıfırla");ok.disabled=true;
@@ -881,6 +883,25 @@ function web(){
           arm("Sil",()=>{window.__webDel&&window.__webDel(x.id)},"d sm"))))});
     if(!L.length)box.append(h("div",{class:"empty"},WEB.length?"Bu yıl için kayıt yok.":"Henüz site siparişi aktarılmadı."))};
   inp.oninput=()=>{wq=inp.value;fill()};fill();
+
+  const qn=QS.filter(x=>x.status==="new"),ql=QS.filter(x=>x.status==="log"),qd=QS.filter(x=>x.status==="done");
+  const qdate=x=>{const d=new Date(x.at||0);return isNaN(d)?"":d.toLocaleDateString("tr-TR")+" "+d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})};
+  const qrow=(x,full)=>{const c=String(x.contact||""),digits=c.replace(/\D/g,""),isMail=c.includes("@");
+    const wa=digits.length>=10?"https://wa.me/"+(digits.startsWith("90")?digits:"9"+(digits.startsWith("0")?digits:"0"+digits))+"?text="+encodeURIComponent("Merhaba "+(x.name||"")+", Atlas Albüm'den yazıyorum. Sitemizdeki asistana sorduğunuz soru hakkında: "):"";
+    return h("div",{class:"line",style:"align-items:flex-start;gap:10px"},
+      h("div",{style:"flex:1;min-width:0"},full?h("b",{},x.name||"(adsız)"):null,full&&c?h("small",{style:"display:block"},isMail?h("a",{href:"mailto:"+c},c):h("a",{href:"tel:"+digits},c)):null,
+        h("div",{style:"margin:4px 0"},"“"+(x.q||"")+"”"),h("small",{style:"display:block;color:var(--mut)"},qdate(x)+(x.page?" · "+x.page:""))),
+      h("div",{style:"display:flex;flex-direction:column;gap:6px;align-items:flex-end"},
+        wa?h("a",{href:wa,target:"_blank",rel:"noopener",class:"mut",style:"font-size:12px"},"WhatsApp"):null,
+        full?h("button",{class:"g sm",onclick:()=>window.__qUpd&&window.__qUpd(x.id,{status:"done"})},"✓ Cevaplandı"):null,
+        arm("Sil",()=>window.__qDel&&window.__qDel(x.id),"d sm")))};
+  if(qn.length||ql.length||qd.length){
+    const qb=h("div",{class:"card"});qn.forEach(x=>qb.append(qrow(x,true)));if(!qn.length)qb.append(h("div",{class:"empty"},"Bekleyen soru yok."));
+    const qEls=[h("h2",{},"Asistandan gelen sorular"+(qn.length?" ("+qn.length+")":"")),qb];
+    if(ql.length){const d=h("details",{class:"card",style:"margin-top:8px"},h("summary",{},h("b",{},"Asistanın bilemediği sorular ("+ql.length+")")),h("small",{class:"mut",style:"display:block;margin:4px 0"},"İletişim bırakılmadan sorulanlar; asistanı geliştirmek için."));ql.slice(0,60).forEach(x=>d.append(qrow(x,false)));qEls.push(d)}
+    if(qd.length){const d=h("details",{class:"card",style:"margin-top:8px"},h("summary",{},h("b",{},"Cevaplananlar ("+qd.length+")")));qd.slice(0,40).forEach(x=>d.append(qrow(x,true)));qEls.push(d)}
+    A.firstChild.after(...qEls);
+  }
   app.append(h("h2",{},"Siparişler"),inp,box,h("p",{class:"mut"},"«Sil» deneme siparişlerini kaldırır; tekrar eklenmez ve ciroya sayılmaz."));
   app=ROOT;root.append(h("div",{class:"cols lst"},A,M));
 }
@@ -1043,8 +1064,11 @@ async function main(){
     showOverlay("Bulutla eşitleniyor…");
     unsubs.push(F.onSnapshot(cCol,{includeMetadataChanges:true},snap=>{reconcile(snap);status(snap)},fail));
     unsubs.push(F.onSnapshot(sRef,{includeMetadataChanges:true},reconcileS,fail));
+    unsubs.push(F.onSnapshot(F.collection(db,"questions"),snap=>{window.__qSet(snap.docs.map(d=>({...d.data(),id:d.id})))},e=>console.warn("questions",e&&e.code)));
     unsubs.push(F.onSnapshot(F.collection(db,"webOrders"),snap=>{window.__webSet(snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>!x.hidden))},e=>window.__webErr(e&&e.code||"hata")));
   }
+  window.__qUpd=(id,data)=>F.setDoc(F.doc(db,"questions",id),data,{merge:true}).catch(e=>alert("Kaydedilemedi ("+(e&&e.code||e)+")"));
+  window.__qDel=id=>F.deleteDoc(F.doc(db,"questions",id)).catch(e=>alert("Silinemedi ("+(e&&e.code||e)+")"));
   window.__webDel=id=>F.setDoc(F.doc(db,"webOrders",id),{hidden:true},{merge:true}).catch(e=>alert("Silinemedi ("+(e&&e.code||e)+")"));
   window.__cloudOut=()=>{if(auth.currentUser&&confirm("Bu cihazdan çıkış yapılsın mı? Veriler bulutta kalır, tekrar girişte şifre istenir."))Au.signOut(auth)};
   window.__cloudPw=async function(){
