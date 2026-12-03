@@ -147,7 +147,7 @@ button.rc.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(
 .vlb span{flex:1;text-align:center;font-size:11px;color:var(--mut)}
 .lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}
 @media (max-width:760px){.rgrid{grid-template-columns:1fr 1fr}.rc .v{font-size:19px}}
-@media(max-width:600px){.tabs{display:grid;grid-template-columns:repeat(4,auto)}.tabs button.tw{grid-column:1/-1;min-height:36px}}
+@media(max-width:600px){.tabs{display:grid;grid-template-columns:repeat(4,auto)}.tabs button.tw{grid-column:span 2;min-height:36px}}
 @media(max-width:600px){.tabs button{font-size:14px;padding-left:6px;padding-right:6px}}
 @media(max-width:370px){.tabs button{font-size:13px}}
 .due{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--mut) 14%,transparent);color:var(--mut);vertical-align:middle}
@@ -493,8 +493,8 @@ function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(
 function totals(c){const o=(c.orders||[]).reduce((s,x)=>s+x.qty*x.unit-(x.discount||0),0),p=(c.payments||[]).reduce((s,x)=>s+x.amount,0);return{o,p,k:o-p}}
 function arm(label,fn,cls){let t;const b=h("button",{class:cls||"d sm"},label);b.onclick=()=>{if(b.dataset.a){fn();return}b.dataset.a=1;b.textContent="Emin misin?";t=setTimeout(()=>{delete b.dataset.a;b.textContent=label},3000)};return b}
 function bal(k){return h("b",{class:k>0?"pos":"neg"},fmt(k))}
-function render(){const keep=window.scrollY;app=ROOT;app.textContent="";const c=cur&&customers.find(c=>c.id===cur);c?detail(c):(cur=null,tab==="debt"?debt():tab==="year"?year():tab==="prep"?prep():tab==="web"?web():list());stripe();window.scrollTo(0,keep)}
-function tabs(){return h("div",{class:"tabs"},h("button",{class:tab==="list"?"":"g",onclick:()=>{tab="list";render()}},"Müşteriler"),h("button",{class:tab==="debt"?"":"g",onclick:()=>{tab="debt";render()}},"Toplam alacak"),h("button",{class:tab==="year"?"":"g",onclick:()=>{tab="year";render()}},"Yıllık rapor"),h("button",{class:tab==="prep"?"":"g",onclick:()=>{tab="prep";render()}},"Hazırlanacaklar"+(customers.reduce((s,c)=>s+prepCount(c),0)?" ("+customers.reduce((s,c)=>s+prepCount(c),0)+")":"")),h("button",{class:tab==="web"?"tw":"g tw",onclick:()=>{tab="web";render()}},"Site siparişleri"+(WEB.length?" ("+WEB.filter(x=>webY(x)===new Date().getFullYear()).length+")":"")+(qNew()?" · 💬"+qNew():"")))}
+function render(){const keep=window.scrollY;app=ROOT;app.textContent="";const c=cur&&customers.find(c=>c.id===cur);c?detail(c):(cur=null,tab==="debt"?debt():tab==="year"?year():tab==="prep"?prep():tab==="web"?web():tab==="cost"?costTab():list());stripe();costShow();window.scrollTo(0,keep)}
+function tabs(){return h("div",{class:"tabs"},h("button",{class:tab==="list"?"":"g",onclick:()=>{tab="list";render()}},"Müşteriler"),h("button",{class:tab==="debt"?"":"g",onclick:()=>{tab="debt";render()}},"Toplam alacak"),h("button",{class:tab==="year"?"":"g",onclick:()=>{tab="year";render()}},"Yıllık rapor"),h("button",{class:tab==="prep"?"":"g",onclick:()=>{tab="prep";render()}},"Hazırlanacaklar"+(customers.reduce((s,c)=>s+prepCount(c),0)?" ("+customers.reduce((s,c)=>s+prepCount(c),0)+")":"")),h("button",{class:tab==="cost"?"tw":"g tw",onclick:()=>{tab="cost";render()}},"Ürün maliyeti"),h("button",{class:tab==="web"?"tw":"g tw",onclick:()=>{tab="web";render()}},"Site siparişleri"+(WEB.length?" ("+WEB.filter(x=>webY(x)===new Date().getFullYear()).length+")":"")+(qNew()?" · 💬"+qNew():"")))}
 function typeConfirm(title,msg,fn){
   const inp=h("input",{placeholder:"Onay için SIFIRLA yazın"});
   const ok=h("button",{class:"d"},"Sıfırla");ok.disabled=true;
@@ -862,6 +862,19 @@ function year(){
     app.append(h("h2",{},"Aylar"),box,h("button",{class:"g",style:"width:100%;margin-top:10px",onclick:()=>{tab="web";render()}},"Sipariş ayrıntıları → Site siparişleri"));
   }
   app=ROOT;root.append(h("div",{class:"cols lst"},A,M));
+}
+/* ===== ÜRÜN MALİYETİ ===== */
+let MLY=null;try{MLY=JSON.parse(localStorage.getItem(K+".mly")||"null")}catch(e){}
+window.__mlyGet=()=>MLY;
+window.__mlySave=o=>{MLY=o;try{localStorage.setItem(K+".mly",JSON.stringify(o))}catch(e){}if(window.__mlyPush)window.__mlyPush(o)};
+window.__mlySet=o=>{if(!o||JSON.stringify(o)===JSON.stringify(MLY))return;MLY=o;try{localStorage.setItem(K+".mly",JSON.stringify(o))}catch(e){}const f=document.getElementById("mlyF");try{f&&f.contentWindow.__mlyRefresh&&f.contentWindow.__mlyRefresh()}catch(e){}};
+let mlyW=null;
+function costTab(){app.append(h("div",{class:"top"},brand()),tabs())}
+function costShow(){
+  const on=tab==="cost"&&!cur;
+  if(on&&!mlyW){mlyW=h("div",{id:"mlyW",style:"max-width:1500px;margin:0 auto;padding:0 32px 90px"},h("iframe",{id:"mlyF",src:"maliyet.html",title:"Ürün maliyeti",style:"display:block;width:100%;border:0;min-height:600px;background:transparent"}));if(innerWidth<=600)mlyW.style.padding="0 12px 80px";ROOT.after(mlyW)}
+  if(mlyW)mlyW.style.display=on?"block":"none";
+  ROOT.style.paddingBottom=on?"0":"";
 }
 function web(){
   app.append(h("div",{class:"top"},brand()),tabs());
@@ -1268,6 +1281,7 @@ async function main(){
       if(snap.exists()){const j=snap.data().j;if(typeof j==="string"&&!snap.metadata.hasPendingWrites&&j!==lastRemoteE){lastRemoteE=j;if(j!==eJ()){try{window.__extApply(JSON.parse(j))}catch(e){}}knownE=eJ()}extReady=true}
       else if(!snap.metadata.fromCache){extReady=true;window.__cloudPush()}
     },e=>console.warn("ext",e&&e.code)));
+    unsubs.push(F.onSnapshot(F.doc(db,"settings","maliyet"),snap=>{if(snap.exists()&&!snap.metadata.hasPendingWrites){try{window.__mlySet(JSON.parse(snap.data().j))}catch(e){}}},e=>console.warn("maliyet",e&&e.code)));
     unsubs.push(F.onSnapshot(F.doc(db,"settings","drive"),snap=>{if(snap.exists()){try{window.__driveSet(JSON.parse(snap.data().j))}catch(e){}}},()=>{}));
     unsubs.push(F.onSnapshot(F.collection(db,"questions"),snap=>{window.__qSet(snap.docs.map(d=>({...d.data(),id:d.id})))},e=>console.warn("questions",e&&e.code)));
     unsubs.push(F.onSnapshot(F.collection(db,"webOrders"),snap=>{window.__webSet(snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>!x.hidden))},e=>window.__webErr(e&&e.code||"hata")));
@@ -1277,6 +1291,7 @@ async function main(){
   window.__webUpd=(id,data)=>F.setDoc(F.doc(db,"webOrders",id),data,{merge:true}).catch(e=>alert("Site siparişi güncellenemedi ("+(e&&e.code||e)+")"));
   window.__stDel=t=>{knownSt.delete(t);F.deleteDoc(F.doc(db,"statements",t)).catch(()=>{})};
   window.__cloudReady=()=>ready&&!localOnly;
+  window.__mlyPush=o=>{if(!auth.currentUser)return;F.setDoc(F.doc(db,"settings","maliyet"),{j:JSON.stringify(o),u:Date.now()}).catch(e=>alert("Maliyet fiyatları buluta kaydedilemedi ("+(e&&e.code||e)+"). Bu cihazda kayıtlı."))};
   window.__webDel=id=>F.setDoc(F.doc(db,"webOrders",id),{hidden:true},{merge:true}).catch(e=>alert("Silinemedi ("+(e&&e.code||e)+")"));
   window.__cloudOut=()=>{if(auth.currentUser&&confirm("Bu cihazdan çıkış yapılsın mı? Veriler bulutta kalır, tekrar girişte şifre istenir."))Au.signOut(auth)};
   window.__cloudPw=async function(){
