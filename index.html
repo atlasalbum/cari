@@ -133,6 +133,20 @@ details{margin-top:14px}
 .stb:hover{filter:none;opacity:.85}
 @media (prefers-color-scheme:dark){.stb.h{color:#fbbf24;background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.4)}.stb.r{color:#6fd49b;background:rgba(111,212,155,.14);border-color:rgba(111,212,155,.4)}}
 .prep{color:#a16207}@media (prefers-color-scheme:dark){.prep{color:#fbbf24}}
+.rgrid{display:grid;gap:10px;margin-top:10px}
+button.rc{display:block;width:100%;flex:none;text-align:left;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:0;font-weight:400;box-shadow:none}
+button.rc.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 35%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 10%,var(--card)),var(--card))}
+.rc .k{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.rc .v{font-size:24px;font-weight:700;margin:2px 0;color:var(--ink)}
+.rc small{display:block;color:var(--mut);font-size:12px}
+.vch{display:flex;gap:6px;align-items:flex-end;height:150px;padding:8px 4px 0}
+.vch .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;cursor:default}
+.vch .c i{display:block;border-radius:4px 4px 0 0;min-height:0}
+.vch .c i+i{border-radius:0}
+.vlb{display:flex;gap:6px;padding:4px 4px 0}
+.vlb span{flex:1;text-align:center;font-size:11px;color:var(--mut)}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}
+@media (max-width:760px){.rgrid{grid-template-columns:1fr 1fr}.rc .v{font-size:19px}}
 </style></head>
 <body><div id="app"></div><div id="bk" style="display:none"></div>
 
@@ -273,9 +287,9 @@ let customers=[],cur=null,q="",tab="list",fopen=false,flt="all";
 try{customers=JSON.parse(localStorage.getItem(K)||"[]");customers.forEach(c=>{delete c.ordManual})}catch(e){customers=[]}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 let gone={o:[],p:[]},yr=new Date().getFullYear(),popen=false,ppopen=false;
-let WEB=[],WEB_ERR="",wyr=new Date().getFullYear(),wq="";
+let WEB=[],WEB_ERR="",wq="",rp="ciro",rall=false,rq="";
 window.__webSet=l=>{WEB=l;WEB_ERR="";if(!cur)render()};
-window.__webErr=e=>{WEB_ERR=e;if(!cur&&tab==="web")render()};
+window.__webErr=e=>{WEB_ERR=e;if(!cur&&tab==="year")render()};
 const webY=x=>+String(x.date||"").slice(0,4),webM=x=>+String(x.date||"").slice(5,7)-1;
 try{const a=JSON.parse(localStorage.getItem(K+".prices"));if(Array.isArray(a)&&a.length)PRICES=a}catch(e){}
 try{const g=JSON.parse(localStorage.getItem(K+".gone"));if(g&&g.o&&g.p)gone=g}catch(e){}
@@ -464,8 +478,8 @@ function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(
 function totals(c){const o=(c.orders||[]).reduce((s,x)=>s+x.qty*x.unit-(x.discount||0),0),p=(c.payments||[]).reduce((s,x)=>s+x.amount,0);return{o,p,k:o-p}}
 function arm(label,fn,cls){let t;const b=h("button",{class:cls||"d sm"},label);b.onclick=()=>{if(b.dataset.a){fn();return}b.dataset.a=1;b.textContent="Emin misin?";t=setTimeout(()=>{delete b.dataset.a;b.textContent=label},3000)};return b}
 function bal(k){return h("b",{class:k>0?"pos":"neg"},fmt(k))}
-function render(){const keep=window.scrollY;app=ROOT;app.textContent="";const c=cur&&customers.find(c=>c.id===cur);c?detail(c):(cur=null,tab==="debt"?debt():tab==="year"?year():tab==="prep"?prep():tab==="web"?web():list());stripe();window.scrollTo(0,keep)}
-function tabs(){return h("div",{class:"tabs"},h("button",{class:tab==="list"?"":"g",onclick:()=>{tab="list";render()}},"Müşteriler"),h("button",{class:tab==="debt"?"":"g",onclick:()=>{tab="debt";render()}},"Toplam alacak"),h("button",{class:tab==="year"?"":"g",onclick:()=>{tab="year";render()}},"Yıllık ciro / adet"),h("button",{class:tab==="prep"?"":"g",onclick:()=>{tab="prep";render()}},"Hazırlanacaklar"+(customers.reduce((s,c)=>s+prepCount(c),0)?" ("+customers.reduce((s,c)=>s+prepCount(c),0)+")":"")),h("button",{class:tab==="web"?"":"g",onclick:()=>{tab="web";render()}},"Site siparişleri"+(WEB.length?" ("+WEB.filter(x=>webY(x)===new Date().getFullYear()).length+")":"")))}
+function render(){const keep=window.scrollY;app=ROOT;app.textContent="";const c=cur&&customers.find(c=>c.id===cur);c?detail(c):(cur=null,tab==="debt"?debt():tab==="year"?year():tab==="prep"?prep():list());stripe();window.scrollTo(0,keep)}
+function tabs(){return h("div",{class:"tabs"},h("button",{class:tab==="list"?"":"g",onclick:()=>{tab="list";render()}},"Müşteriler"),h("button",{class:tab==="debt"?"":"g",onclick:()=>{tab="debt";render()}},"Toplam alacak"),h("button",{class:tab==="year"?"":"g",onclick:()=>{tab="year";render()}},"Yıllık rapor"),h("button",{class:tab==="prep"?"":"g",onclick:()=>{tab="prep";render()}},"Hazırlanacaklar"+(customers.reduce((s,c)=>s+prepCount(c),0)?" ("+customers.reduce((s,c)=>s+prepCount(c),0)+")":"")))}
 function typeConfirm(title,msg,fn){
   const inp=h("input",{placeholder:"Onay için SIFIRLA yazın"});
   const ok=h("button",{class:"d"},"Sıfırla");ok.disabled=true;
@@ -765,62 +779,74 @@ function archList(c){
 function year(){
   const O=[...gone.o],P=[...gone.p];
   customers.forEach(c=>{sales(c).forEach(x=>O.push({date:x.date,amount:amt(x),c:c.name,item:x.item,qty:x.qty}));pays(c).forEach(x=>P.push({date:x.date,amount:x.amount}))});
-  let siteT=0,siteN=0;
-  WEB.forEach(w=>{O.push({date:String(w.date).slice(0,10),amount:+w.amount||0,c:"🌐 "+(w.customer||"Site"),item:"Site · "+(w.model||"Albüm")+" · "+String(w.pkg||"").split(" · ")[0],qty:1});if(w.paid)P.push({date:String(w.date).slice(0,10),amount:+w.amount||0});if(webY(w)===yr){siteT+=+w.amount||0;siteN++}});
-  const ys=[...new Set([new Date().getFullYear(),...O.concat(P).map(x=>+String(x.date).slice(0,4))])].filter(Boolean).sort((a,b)=>b-a);
+  const ys=[...new Set([new Date().getFullYear(),...O.concat(P).map(x=>+String(x.date).slice(0,4)),...WEB.map(webY)])].filter(Boolean).sort((a,b)=>b-a);
   if(!ys.includes(yr))yr=ys[0];
-  const mo=Array(12).fill(0),mp=Array(12).fill(0);
-  O.forEach(x=>{if(+String(x.date).slice(0,4)===yr)mo[+String(x.date).slice(5,7)-1]+=x.amount});
-  P.forEach(x=>{if(+String(x.date).slice(0,4)===yr)mp[+String(x.date).slice(5,7)-1]+=x.amount});
-  const to=mo.reduce((a,b)=>a+b,0),tp=mp.reduce((a,b)=>a+b,0),mx=Math.max(...mo,1);
+  const inY=x=>+String(x.date).slice(0,4)===yr,mOf=x=>+String(x.date).slice(5,7)-1;
+  const W=WEB.filter(x=>webY(x)===yr).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const ma=Array(12).fill(0),ms=Array(12).fill(0),mp=Array(12).fill(0),cm=Array.from({length:12},()=>({}));
+  O.forEach(x=>{if(!inY(x))return;const m=mOf(x),k=x.c||"(adsız)";ma[m]+=x.amount;cm[m][k]=(cm[m][k]||0)+x.amount});
+  P.forEach(x=>{if(inY(x))mp[mOf(x)]+=x.amount});
+  W.forEach(w=>{const m=webM(w);if(m<0)return;ms[m]+=+w.amount||0;const k="🌐 "+(w.customer||"Site");cm[m][k]=(cm[m][k]||0)+(+w.amount||0);if(w.paid)mp[m]+=+w.amount||0});
+  const sum=a=>a.reduce((x,y)=>x+y,0),tA=sum(ma),tS=sum(ms),tP=sum(mp),tO=tA+tS;
   const pm=new Map();let noI=0;
-  O.forEach(x=>{if(+String(x.date).slice(0,4)!==yr)return;if(x.item==null){noI++;return}const n=String(x.item).replace(/ \(hediye\)$/,"");if(/^İndirim/.test(n)||/^Tasarım/i.test(n))return;const q=+x.qty||0;if(q<=0)return;let g=pm.get(n);if(!g){g={n,t:0,c:{}};pm.set(n,g)}g.t+=q;const k=x.c||"(adsız)";g.c[k]=(g.c[k]||0)+q});
-  const pl=[...pm.values()].sort((a,b)=>b.t-a.t||a.n.localeCompare(b.n,"tr")),pt=pl.reduce((s,g)=>s+g.t,0),pmx=Math.max(...pl.map(g=>g.t),1);
+  O.forEach(x=>{if(!inY(x))return;if(x.item==null){noI++;return}const n=String(x.item).replace(/ \(hediye\)$/,"");if(/^İndirim/.test(n)||/^Tasarım/i.test(n))return;const q=+x.qty||0;if(q<=0)return;let g=pm.get(n);if(!g){g={n,t:0,c:{}};pm.set(n,g)}g.t+=q;const k=x.c||"(adsız)";g.c[k]=(g.c[k]||0)+q});
+  const pl=[...pm.values()].sort((a,b)=>b.t-a.t||a.n.localeCompare(b.n,"tr")),pt=pl.reduce((s,g)=>s+g.t,0);
+
   app.append(h("div",{class:"top"},brand()),tabs());
   const root=app,A=h("div",{class:"a"}),M=h("div",{class:"main"});app=A;
   const sel=h("select");ys.forEach(y=>sel.append(h("option",y===yr?{value:y,selected:""}:{value:y},String(y))));sel.onchange=()=>{yr=+sel.value;render()};
   app.append(h("div",{class:"inl"},h("span",{class:"mut"},"Yıl"),sel));
-  app.append(h("div",{class:"card hero",style:"text-align:center;margin-top:10px"},h("div",{class:"mut"},yr+" yıllık ciro (sipariş toplamı)"),h("div",{class:"big"},fmt(to)),h("div",{class:"mut"},"Tahsil edilen: "+fmt(tp)),siteN?h("div",{class:"mut"},"Cari: "+fmt(to-siteT)+" · Site ("+siteN+" sipariş): "+fmt(siteT)):null,h("div",{style:"margin-top:8px"},h("b",{},"Toplam iş adedi: "+pt+" adet"))));
+  const card=(key,k,v,sub)=>h("button",{class:"rc"+(rp===key?" on":""),onclick:()=>{rp=key;rall=false;render()}},h("div",{class:"k"},k),h("div",{class:"v"},v),h("small",{},sub));
+  app.append(h("div",{class:"rgrid"},
+    card("ciro","Toplam ciro",fmt(tO),tS?"Atölye "+fmt(tA)+" · Site "+fmt(tS):"Sipariş toplamı"),
+    card("tahsil","Tahsil edilen",fmt(tP),tO?"Cironun %"+Math.round(tP/tO*100)+"’i":"—"),
+    card("adet","Ürün adedi",(pt+W.length)+" adet",pl.length+" çeşit"+(W.length?" · site "+W.length:"")),
+    card("site","Site satışları",fmt(tS),W.length+" sipariş"+(WEB_ERR?" · ⚠":""))));
+  app.append(h("p",{class:"mut"},"Ayrıntı için bir kutuya dokunun."));
   app=M;
-  app.append(h("h2",{},"Hangi üründen kaç adet (ürüne dokunun, müşteri dökümü açılır)"));
-  const pb=h("div",{class:"card"});
-  pl.forEach(g=>{const L=Object.entries(g.c).sort((a,b)=>b[1]-a[1]);const d=h("details",{class:"mrow"},h("summary",{style:"display:flex;justify-content:space-between;gap:10px;align-items:center"},h("div",{style:"flex:1"},h("b",{},g.n),h("div",{class:"bar",style:"margin:4px 0 0"},h("i",{style:"width:"+Math.round(g.t/pmx*100)+"%;background:var(--acc)"}))),h("b",{},g.t+" adet")));L.forEach(([k,v])=>d.append(h("div",{class:"line",style:"padding-left:12px"},h("span",{},k),h("b",{},v+" adet"))));pb.append(d)});
-  if(!pl.length)pb.append(h("div",{class:"empty"},"Bu yıl için ürün kaydı yok."));
-  app.append(pb,h("p",{class:"mut"},"Hediye ürünler asıl ürünün adedine dahildir. İndirim ve Tasarım ücreti satırları sayılmaz."+(noI?" Bu güncellemeden önce silinen müşterilerin ürün adedi kayıtlı olmadığı için burada görünmez (ciroya dahildir).":"")));
-  app.append(h("h2",{},"Aylara göre (müşteri dökümü için aya dokunun)"));
-  const box=h("div",{class:"card"});
-  const cm=Array.from({length:12},()=>({}));
-  O.forEach(x=>{if(+String(x.date).slice(0,4)===yr){const m=+String(x.date).slice(5,7)-1,k=x.c||"(adsız)";cm[m][k]=(cm[m][k]||0)+x.amount}});
-  MONTHS.forEach((m,i)=>{const L=Object.entries(cm[i]).sort((a,b)=>b[1]-a[1]);const d=h("details",{class:"mrow"},h("summary",{style:"display:flex;justify-content:space-between;gap:10px;align-items:center"},h("div",{style:"flex:1"},h("b",{},m),h("div",{class:"bar",style:"margin:4px 0 0"},h("i",{style:"width:"+Math.round(mo[i]/mx*100)+"%;background:var(--acc)"}))),h("div",{style:"text-align:right"},h("b",{},fmt(mo[i])),h("small",{style:"display:block;color:var(--mut)"},"tahsilat "+fmt(mp[i])))));
-    L.forEach(([k,v])=>d.append(h("div",{class:"line",style:"padding-left:12px"},h("span",{},k),h("b",{},fmt(v)))));
-    if(!L.length)d.append(h("div",{class:"empty"},"Bu ay sipariş yok."));box.append(d)});
-  app.append(box,h("p",{class:"mut"},"Ciro ve ürün adetleri, müşteri hesabını sıfırlasanız veya müşteriyi silseniz de değişmez. Yalnızca bir siparişi ya da tahsilatı elle silerseniz değişir."));
+  const chart=(sets)=>{const mx=Math.max(1,...MONTHS.map((_,i)=>sets.reduce((s,z)=>s+z[0][i],0)));
+    const ch=h("div",{class:"vch"});MONTHS.forEach((m,i)=>{const c=h("div",{class:"c",title:m+": "+fmt(sets.reduce((s,z)=>s+z[0][i],0))});[...sets].reverse().forEach(([v,col])=>{if(v[i]>0)c.append(h("i",{style:"height:"+(v[i]/mx*100)+"%;background:"+col}))});ch.append(c)});
+    return h("div",{class:"card"},ch,h("div",{class:"vlb"},...MONTHS.map(m=>h("span",{},m.slice(0,3)))))};
+  const SITEC="color-mix(in srgb,var(--acc) 45%,var(--card))";
+  if(rp==="ciro"){
+    app.append(h("h2",{},yr+" · Aylık ciro"),chart(tS?[[ma,"var(--acc)"],[ms,SITEC]]:[[ma,"var(--acc)"]]));
+    if(tS)app.append(h("div",{class:"mut",style:"margin-top:6px"},h("i",{class:"lg",style:"background:var(--acc);margin-left:0"}),"Atölye",h("i",{class:"lg",style:"background:"+SITEC}),"Site"));
+    const box=h("div",{class:"card",style:"margin-top:12px"});let any=0;
+    MONTHS.forEach((m,i)=>{const t=ma[i]+ms[i];if(!t)return;any=1;const L=Object.entries(cm[i]).sort((a,b)=>b[1]-a[1]);
+      const d=h("details",{class:"mrow"},h("summary",{style:"display:flex;justify-content:space-between;gap:10px;align-items:center"},h("b",{style:"flex:1"},m),h("div",{style:"text-align:right"},h("b",{},fmt(t)),ms[i]?h("small",{style:"display:block;color:var(--mut)"},"atölye "+fmt(ma[i])+" · site "+fmt(ms[i])):null)));
+      L.forEach(([k,v])=>d.append(h("div",{class:"line",style:"padding-left:12px"},h("span",{},k),h("b",{},fmt(v)))));box.append(d)});
+    if(!any)box.append(h("div",{class:"empty"},"Bu yıl için sipariş yok."));
+    app.append(h("h2",{},"Aylar (müşteri dökümü için dokunun)"),box);
+  }else if(rp==="tahsil"){
+    app.append(h("h2",{},yr+" · Aylık tahsilat"),chart([[mp,"var(--ok)"]]));
+    const box=h("div",{class:"card",style:"margin-top:12px"});let any=0;
+    MONTHS.forEach((m,i)=>{const t=ma[i]+ms[i];if(!mp[i]&&!t)return;any=1;box.append(h("div",{class:"line"},h("b",{style:"flex:1"},m),h("div",{style:"text-align:right"},h("b",{},fmt(mp[i])),h("small",{style:"display:block;color:var(--mut)"},"o ayın cirosu "+fmt(t)))))});
+    if(!any)box.append(h("div",{class:"empty"},"Bu yıl için tahsilat yok."));
+    app.append(h("h2",{},"Aylar"),box);
+  }else if(rp==="adet"){
+    const inp=h("input",{placeholder:"Ürün ara…",value:rq});
+    const box=h("div",{class:"card"});
+    const fill=()=>{box.textContent="";const t=rq.trim().toLocaleLowerCase("tr");const F=pl.filter(g=>!t||g.n.toLocaleLowerCase("tr").includes(t));const S=(rall||t)?F:F.slice(0,10),pmx=Math.max(...pl.map(g=>g.t),1);
+      S.forEach(g=>{const L=Object.entries(g.c).sort((a,b)=>b[1]-a[1]);const d=h("details",{class:"mrow"},h("summary",{style:"display:flex;justify-content:space-between;gap:10px;align-items:center"},h("div",{style:"flex:1"},h("b",{},g.n),h("div",{class:"bar",style:"margin:4px 0 0"},h("i",{style:"width:"+Math.round(g.t/pmx*100)+"%;background:var(--acc)"}))),h("b",{},g.t+" adet")));L.forEach(([k,v])=>d.append(h("div",{class:"line",style:"padding-left:12px"},h("span",{},k),h("b",{},v+" adet"))));box.append(d)});
+      if(!F.length)box.append(h("div",{class:"empty"},pl.length?"Eşleşen ürün yok.":"Bu yıl için ürün kaydı yok."));
+      if(!rall&&!t&&F.length>10)box.append(h("button",{class:"g",style:"width:100%;margin-top:8px",onclick:()=>{rall=true;fill()}},"Tümünü göster ("+F.length+" ürün)"))};
+    inp.oninput=()=>{rq=inp.value;fill()};fill();
+    app.append(h("h2",{},yr+" · Atölye ürün adetleri"),inp,box);
+    if(W.length)app.append(h("button",{class:"g",style:"width:100%;margin-top:10px",onclick:()=>{rp="site";render()}},"🌐 Site siparişleri: "+W.length+" adet →"));
+    app.append(h("p",{class:"mut"},"Ürüne dokunun, müşteri dökümü açılır. Hediyeler asıl ürüne dahildir; indirim ve tasarım satırları sayılmaz."+(noI?" Eski silinen müşterilerin ürün adedi kayıtlı değildir (ciroya dahildir).":"")));
+  }else sitePanel(W);
   app=ROOT;root.append(h("div",{class:"cols lst"},A,M));
 }
-function web(){
-  app.append(h("div",{class:"top"},brand()),tabs());
-  const root=app,A=h("div",{class:"a"}),M=h("div",{class:"main"});app=A;
-  const ys=[...new Set([new Date().getFullYear(),...WEB.map(webY)])].filter(Boolean).sort((a,b)=>b-a);
-  if(!ys.includes(wyr))wyr=ys[0];
-  const W=WEB.filter(x=>webY(x)===wyr).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+function sitePanel(W){
   const tot=W.reduce((s,x)=>s+(+x.amount||0),0),paid=W.filter(x=>x.paid).reduce((s,x)=>s+(+x.amount||0),0);
-  const sel=h("select");ys.forEach(y=>sel.append(h("option",y===wyr?{value:y,selected:""}:{value:y},String(y))));sel.onchange=()=>{wyr=+sel.value;render()};
-  app.append(h("div",{class:"inl"},h("span",{class:"mut"},"Yıl"),sel));
-  if(WEB_ERR)app.append(h("div",{class:"card warn",style:"margin-top:10px"},h("b",{},"Site siparişleri okunamadı. "),WEB_ERR==="permission-denied"?"Firestore kurallarına webOrders izni eklenmeli.":"("+WEB_ERR+")"));
-  app.append(h("div",{class:"card hero",style:"text-align:center;margin-top:10px"},h("div",{class:"mut"},wyr+" site satışları"),h("div",{class:"big"},fmt(tot)),h("div",{class:"mut"},"Ödenen: "+fmt(paid)+(tot-paid>0?" · Bekleyen: "+fmt(tot-paid):"")),h("div",{style:"margin-top:8px"},h("b",{},W.length+" sipariş"))));
+  if(WEB_ERR)app.append(h("div",{class:"card warn"},h("b",{},"Site siparişleri okunamadı. "),"("+WEB_ERR+")"));
+  app.append(h("h2",{},yr+" · Site satışları"),h("div",{class:"mut"},W.length+" sipariş · ödenen "+fmt(paid)+(tot-paid>0?" · bekleyen "+fmt(tot-paid):"")));
   const grp=(title,key)=>{const m=new Map();W.forEach(x=>{const k=key(x)||"(belirtilmemiş)";const g=m.get(k)||{n:0,t:0};g.n++;g.t+=+x.amount||0;m.set(k,g)});
-    const L=[...m].sort((a,b)=>b[1].n-a[1].n),mx=Math.max(...L.map(x=>x[1].n),1);
-    const d=h("details",{class:"card",style:"margin-top:10px"},h("summary",{},h("b",{},title)));
-    L.forEach(([k,g])=>d.append(h("div",{class:"line"},h("div",{style:"flex:1"},h("span",{},k),h("div",{class:"bar",style:"margin:4px 0 0"},h("i",{style:"width:"+Math.round(g.n/mx*100)+"%;background:var(--acc)"}))),h("div",{style:"text-align:right"},h("b",{},g.n+" adet"),h("small",{style:"display:block;color:var(--mut)"},fmt(g.t))))));
-    if(!L.length)d.append(h("div",{class:"empty"},"Kayıt yok."));return d};
-  app.append(grp("Paket / boyuta göre",x=>x.pkg),grp("Modele göre",x=>x.model),grp("Kumaşa göre",x=>x.fabric));
-  const mo=Array(12).fill(0),mn=Array(12).fill(0);W.forEach(x=>{const i=webM(x);if(i>=0){mo[i]+=+x.amount||0;mn[i]++}});const mx=Math.max(...mo,1);
-  const mb=h("details",{class:"card",style:"margin-top:10px"},h("summary",{},h("b",{},"Aylara göre")));
-  MONTHS.forEach((m,i)=>mb.append(h("div",{class:"line"},h("div",{style:"flex:1"},h("b",{},m),h("div",{class:"bar",style:"margin:4px 0 0"},h("i",{style:"width:"+Math.round(mo[i]/mx*100)+"%;background:var(--acc)"}))),h("div",{style:"text-align:right"},h("b",{},fmt(mo[i])),h("small",{style:"display:block;color:var(--mut)"},mn[i]+" sipariş")))));
-  app.append(mb,h("p",{class:"mut"},"Siparişler atlasalbum.com.tr e-postalarından otomatik eklenir (yaklaşık 10 dakikada bir). Bu rakamlar «Yıllık ciro / adet» ekranına da dahildir."));
-  app=M;
-  const inp=h("input",{placeholder:"Sipariş no, müşteri, kumaş ara…",value:wq});
-  const box=h("div",{class:"card"});
+    const d=h("details",{class:"mrow"},h("summary",{},h("b",{},title)," ",h("small",{class:"mut"},"("+m.size+")")));
+    [...m].sort((a,b)=>b[1].n-a[1].n).forEach(([k,g])=>d.append(h("div",{class:"line",style:"padding-left:12px"},h("span",{},k),h("div",{style:"text-align:right"},h("b",{},g.n+" adet"),h("small",{style:"display:block;color:var(--mut)"},fmt(g.t))))));return d};
+  if(W.length)app.append(h("div",{class:"card",style:"margin-top:10px"},grp("Paket / boyuta göre",x=>String(x.pkg||"").split(" · ")[0]),grp("Ebata göre",x=>String(x.pkg||"").split(" · ").slice(1).join(" · ")),grp("Kumaşa göre",x=>x.fabric),grp("Modele göre",x=>x.model)));
+  const inp=h("input",{placeholder:"Sipariş no, müşteri, kumaş ara…",value:wq,style:"margin-top:12px;width:100%"});
+  const box=h("div",{class:"card",style:"margin-top:8px"});
   const fill=()=>{box.textContent="";const t=wq.trim().toLocaleLowerCase("tr");
     const L=W.filter(x=>!t||[x.no,x.customer,x.model,x.fabric,x.pkg,x.cover].join(" ").toLocaleLowerCase("tr").includes(t));
     L.forEach(x=>{const dt=String(x.date||"");
@@ -833,8 +859,7 @@ function web(){
           arm("Sil",()=>{window.__webDel&&window.__webDel(x.id)},"d sm"))))});
     if(!L.length)box.append(h("div",{class:"empty"},WEB.length?"Bu yıl için kayıt yok.":"Henüz site siparişi aktarılmadı."))};
   inp.oninput=()=>{wq=inp.value;fill()};fill();
-  app.append(h("h2",{},"Siparişler"),inp,box,h("p",{class:"mut"},"«Sil» yalnızca bu listeden kaldırır (örneğin deneme siparişleri). Silinen sipariş tekrar eklenmez."));
-  app=ROOT;root.append(h("div",{class:"cols lst"},A,M));
+  app.append(inp,box,h("p",{class:"mut"},"Siparişler atlasalbum.com.tr e-postalarından ~10 dakikada bir otomatik gelir. «Sil» deneme siparişlerini kaldırır; tekrar eklenmez."));
 }
 render();
 bkInit();
