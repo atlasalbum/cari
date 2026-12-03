@@ -150,6 +150,16 @@ button.rc.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(
 @media(max-width:600px){.tabs{display:grid;grid-template-columns:repeat(4,auto)}.tabs button.tw{grid-column:1/-1;min-height:36px}}
 @media(max-width:600px){.tabs button{font-size:14px;padding-left:6px;padding-right:6px}}
 @media(max-width:370px){.tabs button{font-size:13px}}
+.due{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--mut) 14%,transparent);color:var(--mut);vertical-align:middle}
+.due.late{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.due.soon{background:#fef3c7;color:#a16207}
+.stb.k{color:#1e40af;background:#dbeafe;border-color:#93c5fd}
+.stb.t{color:#475569;background:#eef2f1;border-color:#cbd5e1}
+@media (prefers-color-scheme:dark){.stb.k{color:#93c5fd;background:rgba(147,197,253,.14);border-color:rgba(147,197,253,.4)}.stb.t{color:#cbd5e1;background:rgba(203,213,225,.1);border-color:rgba(203,213,225,.3)}.due.soon{background:rgba(251,191,36,.14);color:#fbbf24}}
+.vch .c{position:relative}
+.vch .c b.gh{position:absolute;left:12%;right:12%;bottom:0;border:1.5px dashed color-mix(in srgb,var(--ink) 45%,transparent);border-bottom:0;border-radius:4px 4px 0 0;pointer-events:none;z-index:1}
+.lg.gh{border:1.5px dashed color-mix(in srgb,var(--ink) 45%,transparent);background:transparent!important}
+@media (min-width:761px){.rgrid{grid-template-columns:1fr 1fr}.rc .v{font-size:20px}}
 </style></head>
 <body><div id="app"></div><div id="bk" style="display:none"></div>
 
@@ -235,10 +245,10 @@ let bkLastSnap=0,bkLastBody="";const BK_SNAP=120,SNAP_GAP=10*60*1000;
 async function bkWrite(){
   try{
     if(!customers.length)return;
-    const body=JSON.stringify({v:3,customers,prices:PRICES,gone,promos});
+    const body=JSON.stringify({v:3,customers,prices:PRICES,gone,promos,ext:EXT});
     if(body===bkLastBody&&bkTime){bkUI();return}
     const d=new Date(),stamp=localDay()+"_"+String(d.getHours()).padStart(2,"0")+"-"+String(d.getMinutes()).padStart(2,"0");
-    const data=JSON.stringify({v:3,savedAt:d.toISOString(),customers,prices:PRICES,gone,promos},null,1);
+    const data=JSON.stringify({v:3,savedAt:d.toISOString(),customers,prices:PRICES,gone,promos,ext:EXT},null,1);
     const wr=async n=>{const fh=await bkDir.getFileHandle(n,{create:true});const w=await fh.createWritable();await w.write(data);await w.close()};
     await wr("Atlas-Cari-SON.json");await wr("Atlas-Cari-"+localDay()+".json");
     if(!bkLastSnap||Date.now()-bkLastSnap>SNAP_GAP){await wr("Atlas-Cari-"+stamp+".json");bkLastSnap=Date.now()}
@@ -448,7 +458,7 @@ function ozet(c){
 }
 const stOf=o=>/^İndirim/.test(o.item)?null:(o.st||"r");
 const prepCount=c=>(c.orders||[]).reduce((s,o)=>s+(stOf(o)==="h"?(+o.qty||0):0),0);
-function stBadge(c,o){const t=stOf(o);if(!t)return null;const b=h("button",{class:"stb "+t,title:"Durumu değiştirmek için tıklayın",onclick:()=>{o.st=t==="h"?"r":"h";save(c)}},t==="h"?"● Hazırlanıyor":"✓ Hazır");return b}
+function stBadge(c,o){const t=stOf(o);if(!t)return null;return h("button",{class:"stb "+t,title:t==="h"?"Hazır olarak işaretlemek için tıklayın":"Durumu değiştirmek (kargo, teslim) için tıklayın",onclick:()=>{if(t==="h"){o.st="r";save(c);return}stageDlg("Sipariş durumu",t,o.cargo,(k,cg)=>{o.st=k;if(cg)o.cargo=cg;else delete o.cargo;save(c)})}},(STN[t]||t)+(o.cargo&&(t==="k"||t==="t")?" · "+o.cargo:""))}
 const prevUnits=(c,n)=>sales(c).filter(x=>x.item===n||x.item===n+" (hediye)").reduce((a,x)=>a+x.qty,0);
 let draft=null;
 const dirty=()=>!!draft&&(Object.values(draft.qs).some(v=>num(v)>0)||num(draft.dc)>0||num(draft.dp)>0);
@@ -475,10 +485,10 @@ function itemsFor(c){
 function closeAcc(c){if(!(c.orders||[]).length&&!(c.payments||[]).length)return;const k=totals(c).k;if(k>0&&!confirm("Bu müşterinin "+fmt(k)+" kalan borcu var. Yine de sıfırlansın mı? Yıllık ciro etkilenmez."))return;c.archive=[...(c.archive||[]),{id:uid(),closedAt:today(),orders:c.orders||[],payments:c.payments||[],kalan:k}];c.orders=[];c.payments=[];save(c)}
 function persist(){try{localStorage.setItem(K,JSON.stringify(customers))}catch(e){alert("Kayıt yapılamadı. Tarayıcı depolaması dolu ya da kapalı olabilir.")}bkSoon()}
 function save(c){const i=customers.findIndex(x=>x.id===c.id);if(i<0)customers.push(c);else customers[i]=c;persist();render()}
-function delC(id){const c=customers.find(x=>x.id===id);if(c){sales(c).forEach(x=>gone.o.push({date:x.date,amount:amt(x),c:c.name,item:x.item,qty:x.qty}));pays(c).forEach(x=>gone.p.push({date:x.date,amount:x.amount,c:c.name}));saveGone()}customers=customers.filter(x=>x.id!==id);cur=null;draft=null;persist();render()}
+function delC(id){const c=customers.find(x=>x.id===id);if(c){const go=[],gp=[];sales(c).forEach(x=>{if(x.site)return;const e={date:x.date,amount:amt(x),c:c.name,item:x.item,qty:x.qty};gone.o.push(e);go.push(e)});pays(c).forEach(x=>{if(x.site)return;const e={date:x.date,amount:x.amount,c:c.name};gone.p.push(e);gp.push(e)});saveGone();trashPush("c",c,c,{go,gp})}customers=customers.filter(x=>x.id!==id);cur=null;draft=null;persist();render()}
 function lastBk(){try{return localStorage.getItem(K+".bk")||""}catch(e){return""}}
-function backup(){const b=new Blob([JSON.stringify({v:3,customers,prices:PRICES,gone,promos},null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="atlas-cari-yedek-"+today()+".json";document.body.append(a);a.click();a.remove();try{localStorage.setItem(K+".bk",today())}catch(e){}render()}
-function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.customers))throw 0;if(!confirm("Mevcut tüm veriler silinip yedekteki veriler yüklenecek. Devam edilsin mi?"))return;customers=d.customers;if(Array.isArray(d.prices)&&d.prices.length){PRICES=d.prices;savePrices()}if(d.gone&&d.gone.o&&d.gone.p){gone=d.gone;saveGone()}if(Array.isArray(d.promos)){promos=normP(d.promos);savePromos()}persist();render()}catch(e){alert("Geçersiz yedek dosyası.")}};r.readAsText(f)}
+function backup(){const b=new Blob([JSON.stringify({v:3,customers,prices:PRICES,gone,promos,ext:EXT},null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="atlas-cari-yedek-"+today()+".json";document.body.append(a);a.click();a.remove();try{localStorage.setItem(K+".bk",today())}catch(e){}render()}
+function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.customers))throw 0;if(!confirm("Mevcut tüm veriler silinip yedekteki veriler yüklenecek. Devam edilsin mi?"))return;customers=d.customers;if(d.ext){EXT=Object.assign(defExt(),d.ext);saveExt()}if(Array.isArray(d.prices)&&d.prices.length){PRICES=d.prices;savePrices()}if(d.gone&&d.gone.o&&d.gone.p){gone=d.gone;saveGone()}if(Array.isArray(d.promos)){promos=normP(d.promos);savePromos()}persist();render()}catch(e){alert("Geçersiz yedek dosyası.")}};r.readAsText(f)}
 function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k==="class")e.className=a[k];else if(k.startsWith("on"))e[k]=a[k];else e.setAttribute(k,a[k])}for(const x of c.flat())if(x!=null)e.append(x);return e}
 function totals(c){const o=(c.orders||[]).reduce((s,x)=>s+x.qty*x.unit-(x.discount||0),0),p=(c.payments||[]).reduce((s,x)=>s+x.amount,0);return{o,p,k:o-p}}
 function arm(label,fn,cls){let t;const b=h("button",{class:cls||"d sm"},label);b.onclick=()=>{if(b.dataset.a){fn();return}b.dataset.a=1;b.textContent="Emin misin?";t=setTimeout(()=>{delete b.dataset.a;b.textContent=label},3000)};return b}
@@ -544,7 +554,7 @@ function list(){
   if(!promos.length)kd.append(h("div",{class:"inl",style:"margin-top:8px"},h("button",{class:"g",onclick:()=>{promos.push({all:true,except:["Tasarım ücreti"],buy:5,free:1});savePromos();kopen=true;render()}},"Varsayılan kampanyayı geri yükle (tüm ürünler 5 al 1 hediye, Tasarım ücreti hariç)")));
   app.append(kd);
   const fi=h("input",{type:"file",accept:".json",style:"display:none"});fi.onchange=()=>restore(fi.files[0]);
-  app.append(h("h2",{},"Yedekleme"),h("div",{class:"inl"},h("button",{onclick:bkPick},"Otomatik yedek klasörü seç"),h("button",{class:"g",onclick:backup},"Yedek indir"),h("button",{class:"g",onclick:()=>fi.click()},"Yedekten yükle"),fi),h("p",{class:"mut",id:"bks"},bkText()),h("p",{class:"mut"},"Her sipariş, ödeme veya müşteri değişikliğinden sonra seçtiğiniz klasöre Atlas-Cari-SON.json ve günlük dosya yazılır, son "+BK_KEEP+" günün dosyası tutulur. Ayrıca program açıldığında ve değişiklik yapıldıkça en fazla 10 dakikada bir saatli geçmiş kopya (Atlas-Cari-tarih_saat-dakika.json, son "+BK_SNAP+" kopya) alınır. Bir hata yaparsanız Yedekten yükle ile hatadan önceki saatli kopyayı seçin."),h("p",{class:"mut"},"Son yedek: "+(lb||"yok")));
+  app.append(h("h2",{},"Çöp kutusu"),trashBox());app.append(h("h2",{},"Yedekleme"),h("p",{class:"mut",id:"drv"},driveText()),h("div",{class:"inl"},h("button",{onclick:bkPick},"Otomatik yedek klasörü seç"),h("button",{class:"g",onclick:backup},"Yedek indir"),h("button",{class:"g",onclick:()=>fi.click()},"Yedekten yükle"),fi),h("p",{class:"mut",id:"bks"},bkText()),h("p",{class:"mut"},"Her sipariş, ödeme veya müşteri değişikliğinden sonra seçtiğiniz klasöre Atlas-Cari-SON.json ve günlük dosya yazılır, son "+BK_KEEP+" günün dosyası tutulur. Ayrıca program açıldığında ve değişiklik yapıldıkça en fazla 10 dakikada bir saatli geçmiş kopya (Atlas-Cari-tarih_saat-dakika.json, son "+BK_SNAP+" kopya) alınır. Bir hata yaparsanız Yedekten yükle ile hatadan önceki saatli kopyayı seçin."),h("p",{class:"mut"},"Son yedek: "+(lb||"yok")));
   app=ROOT;root.append(h("div",{class:"cols lst"},A,M,B));
 }
 let prepView="item",prepOpen={};
@@ -593,6 +603,7 @@ function prep(){
       M.append(bx);
     });
   }
+  dueSection(M);
   root.append(h("div",{class:"cols lst"},A,M));
 }
 function debt(){
@@ -604,9 +615,9 @@ function debt(){
   A.append(h("div",{class:"card hero",style:"text-align:center"},h("div",{class:"mut"},"Toplam alacağınız"),h("div",{class:"big "+(T.k>0?"pos":"neg")},fmt(T.k)),h("div",{class:"bar"},h("i",{style:"width:"+pct+"%"})),h("div",{class:"mut"},"Borçlu müşterilerin "+fmt(T.o)+" siparişinin "+fmt(T.p)+" kadarı tahsil edildi (%"+pct+")")));
   const ex=customers.filter(c=>totals(c).k<0);
   if(ex.length)A.append(h("p",{class:"mut"},"Fazla ödeme yapan "+ex.length+" müşteri var (toplam "+fmt(-ex.reduce((s,c)=>s+totals(c).k,0))+"). Bu fazla ödemeler toplam alacaktan düşülmez. Yukarıdaki tutar yalnızca borçlu müşterilerin kalan borçlarının toplamıdır."));
-  M.append(h("h2",{},"Borçlu müşteriler ("+dl.length+")"));
+  remindSection(M);M.append(h("h2",{},"Borçlu müşteriler ("+dl.length+")"));
   if(!dl.length)M.append(h("p",{class:"empty"},"Şu an alacağınız olan müşteri yok."));
-  dl.forEach(({c,t})=>M.append(h("div",{class:"row",onclick:()=>{cur=c.id;render()}},h("div",{class:"av"},ini(c.name)),h("div",{style:"flex:1;min-width:0"},h("div",{class:"n"},c.name),h("small",{},"Sipariş "+fmt(t.o)+" · tahsilat "+fmt(t.p))),bal(t.k))));
+  dl.forEach(({c,t})=>M.append(h("div",{class:"row",onclick:()=>{cur=c.id;render()}},h("div",{class:"av"},ini(c.name)),h("div",{style:"flex:1;min-width:0"},h("div",{class:"n"},c.name),h("small",{},"Sipariş "+fmt(t.o)+" · tahsilat "+fmt(t.p)+(()=>{const a=debtAge(c);return a&&a.days?" · "+a.days+" gündür ödenmemiş":""})())),bal(t.k))));
   root.append(h("div",{class:"cols lst"},A,M));
 }
 function detail(c){
@@ -651,7 +662,7 @@ function detail(c){
   const ob=h("div",{class:"card",style:"margin-top:8px"});
   const os=ordView(c);
   if(!os.length)ob.append(h("div",{class:"empty"},"Sipariş yok."));
-  os.forEach((o,i)=>ob.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),stBadge(c,o),h("small",{},o.date+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.promo?" · "+o.promo:"")+(o.note?" · "+o.note:""))),h("div",{class:"inl"},h("b",{},fmt(amt(o))),h("button",{class:"g sm",onclick:()=>editOrder(c,o)},"Düzenle"),arm("Sil",()=>{c.orders=c.orders.filter(x=>x.id!==o.id);save(c)})))));
+  os.forEach((o,i)=>ob.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),stBadge(c,o),stOf(o)==="h"?dueBadge(o.date):null,o.site?h("span",{class:"due"},"🌐 site"):null,h("small",{},o.date+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.promo?" · "+o.promo:"")+(o.note?" · "+o.note:""))),h("div",{class:"inl"},h("b",{},fmt(amt(o))),h("button",{class:"g sm",onclick:()=>editOrder(c,o)},"Düzenle"),arm("Sil",()=>{trashPush("o",c,o);c.orders=c.orders.filter(x=>x.id!==o.id);save(c)})))));
   app.append(ob);
   const pd=h("input",{type:"date",value:today()}),pa=h("input",{placeholder:"Tutar (TL)"}),pt=h("select");PAY.forEach(x=>pt.append(h("option",{value:x},x)));
   const pn=h("input",{placeholder:"Not (isteğe bağlı)"});
@@ -659,7 +670,7 @@ function detail(c){
   const pb=h("div",{class:"card",style:"margin-top:8px"});
   const ps=[...(c.payments||[])].sort((a,b)=>b.date.localeCompare(a.date));
   if(!ps.length)pb.append(h("div",{class:"empty"},"Tahsilat yok."));
-  ps.forEach(p=>pb.append(h("div",{class:"line"},h("div",{},h("b",{},p.type),h("small",{},p.date+(p.note?" · "+p.note:""))),h("div",{class:"inl"},h("b",{class:"neg"},fmt(p.amount)),h("button",{class:"g sm",onclick:()=>editPay(c,p)},"Düzenle"),arm("Sil",()=>{c.payments=c.payments.filter(x=>x.id!==p.id);save(c)})))));
+  ps.forEach(p=>pb.append(h("div",{class:"line"},h("div",{},h("b",{},p.type),h("small",{},p.date+(p.note?" · "+p.note:""))),h("div",{class:"inl"},h("b",{class:"neg"},fmt(p.amount)),h("button",{class:"g sm",onclick:()=>editPay(c,p)},"Düzenle"),arm("Sil",()=>{trashPush("p",c,p);c.payments=c.payments.filter(x=>x.id!==p.id);save(c)})))));
   app.append(pb);archList(c);
   const L2=h("div",{class:"col"}),R2=h("div",{class:"col"});
   app=L2;custPrices(c);app=R2;custPromos(c);
@@ -877,10 +888,10 @@ function web(){
       box.append(h("div",{class:"line",style:"align-items:flex-start;gap:10px"},
         h("div",{style:"flex:1;min-width:0"},h("b",{},x.customer||"(adsız)"),h("small",{style:"display:block;color:var(--mut)"},dt.slice(8,10)+"."+dt.slice(5,7)+"."+dt.slice(0,4)+(dt.length>10?" "+dt.slice(11,16):"")+" · "+(x.no||"")),
           h("div",{},[x.model,x.fabric].filter(Boolean).join(" · ")),h("small",{style:"display:block"},x.pkg||""),x.cover?h("small",{style:"display:block;color:var(--mut)"},"Kapak: "+x.cover):null,
-          h("small",{style:"display:block;color:"+(x.paid?"var(--mut)":"var(--bad)")},x.pay||"")),
+          h("small",{style:"display:block;color:"+(x.paid?"var(--mut)":"var(--bad)")},x.pay||""),webStageBadge(x)),
         h("div",{style:"text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end"},h("b",{},fmt(+x.amount||0)),
           x.url?h("a",{href:x.url,target:"_blank",rel:"noopener",class:"mut",style:"font-size:12px"},"Panelde aç"):null,
-          arm("Sil",()=>{window.__webDel&&window.__webDel(x.id)},"d sm"))))});
+          arm("Sil",()=>{if(linkedTo(x))unlinkWeb(x);window.__webDel&&window.__webDel(x.id)},"d sm"))))});
     if(!L.length)box.append(h("div",{class:"empty"},WEB.length?"Bu yıl için kayıt yok.":"Henüz site siparişi aktarılmadı."))};
   inp.oninput=()=>{wq=inp.value;fill()};fill();
 
@@ -905,6 +916,189 @@ function web(){
   app.append(h("h2",{},"Siparişler"),inp,box,h("p",{class:"mut"},"«Sil» deneme siparişlerini kaldırır; tekrar eklenmez ve ciroya sayılmaz."));
   app=ROOT;root.append(h("div",{class:"cols lst"},A,M));
 }
+/* ===== EKLER (Aralık 2026): hatırlatma, site-cari bağlantısı, teslim takibi, gider/kâr, maliyet, toplu zam, çöp kutusu, ekstre bağlantısı ===== */
+const DAY=864e5;
+const dOf=s=>{const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+const isoOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const daysSince=s=>{const d=dOf(s);return d?Math.floor((dOf(today())-d)/DAY):0};
+function addBiz(s,n){const d=dOf(s);if(!d)return"";let k=0;while(k<n){d.setDate(d.getDate()+1);const w=d.getDay();if(w!==0&&w!==6)k++}return isoOf(d)}
+function bizLeft(due){const t=dOf(today()),d=dOf(due);if(!d)return 0;if(d<t){return-Math.round((t-d)/DAY)}let k=0;const x=new Date(t);while(x<d){x.setDate(x.getDate()+1);const w=x.getDay();if(w!==0&&w!==6)k++}return k}
+const DUE_DAYS=7;
+function dueBadge(date){const due=addBiz(date,DUE_DAYS),l=bizLeft(due);
+  if(l<0)return h("span",{class:"due late",title:"Hedef teslim: "+fmtD(due)},"⚠ "+(-l)+" gün gecikti");
+  if(l<=2)return h("span",{class:"due soon",title:"Hedef teslim: "+fmtD(due)},"⏱ "+(l===0?"bugün":l+" iş günü")+" kaldı");
+  return h("span",{class:"due",title:"Hedef teslim (7 iş günü)"},"Teslim "+fmtD(due))}
+const STN={h:"● Hazırlanıyor",r:"✓ Hazır",k:"🚚 Kargoda",t:"✓✓ Teslim edildi"};
+const STK=Object.keys(STN);
+function stageDlg(title,st,cargo,onSave){
+  editDlg(title,[{k:"st",l:"Durum",sel:STK.map(k=>STN[k]),v:STN[st]||STN.h},{k:"cargo",l:"Kargo takip no (isteğe bağlı)",v:cargo||""}],v=>{const k=STK.find(x=>STN[x]===v.st)||"h";onSave(k,v.cargo.trim())});
+}
+
+/* ---- Ek ayarlar (ayrı belge: settings/ext) ---- */
+const DEF_TPL="Merhaba {ad}, Atlas Albüm cari hesabınızda {tarih} itibarıyla {bakiye} ödenmemiş bakiye bulunmaktadır ({gun} gündür bekleyen). Uygun olduğunuzda ödemenizi rica ederiz. İyi çalışmalar dileriz.";
+const defExt=()=>({expenses:[],costs:{},pend:null,trash:[],rem:{days:30,tpl:DEF_TPL,inc:true},lastRaise:null});
+let EXT=defExt(),DRIVE=null;
+try{const e=JSON.parse(localStorage.getItem(K+".ext")||"null");if(e)EXT=Object.assign(defExt(),e)}catch(e){}
+function saveExt(){try{localStorage.setItem(K+".ext",JSON.stringify(EXT))}catch(e){}bkSoon()}
+window.__extGet=()=>EXT;
+window.__extApply=e=>{if(!e)return;EXT=Object.assign(defExt(),e);try{localStorage.setItem(K+".ext",JSON.stringify(EXT))}catch(_){}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ROOT.contains(ae))ae.addEventListener("blur",()=>setTimeout(render,300),{once:true});else render()};
+window.__driveSet=d=>{DRIVE=d;const el=document.getElementById("drv");if(el)el.textContent=driveText()};
+const driveText=()=>DRIVE&&DRIVE.at?"Google Drive günlük yedeği: "+new Date(DRIVE.at).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" ✓"+(DRIVE.file?" ("+DRIVE.file+")":""):"Google Drive günlük yedeği henüz alınmadı (Gmail script'inde «kurulum» çalıştırılınca her gece 03.00'te alınır).";
+
+/* ---- 11 · Çöp kutusu (30 gün) ---- */
+EXT.trash=(EXT.trash||[]).filter(t=>Date.now()-t.at<30*DAY);
+function trashPush(kind,c,data,extra){EXT.trash.unshift(Object.assign({id:uid(),kind,at:Date.now(),cid:c.id,cname:c.name,data:JSON.parse(JSON.stringify(data))},extra||{}));if(EXT.trash.length>300)EXT.trash.length=300;saveExt()}
+function trashRestore(t){
+  if(t.kind==="c"){if(customers.some(x=>x.id===t.data.id)){alert("Bu müşteri zaten listede.");return}
+    customers.push(t.data);const rm=(arr,add)=>(add||[]).forEach(a=>{const j=JSON.stringify(a),i=arr.findIndex(x=>JSON.stringify(x)===j);if(i>=0)arr.splice(i,1)});rm(gone.o,t.go);rm(gone.p,t.gp);saveGone()}
+  else{const c=customers.find(x=>x.id===t.cid);if(!c){alert("Bu kaydın müşterisi silinmiş. Önce müşteriyi geri alın.");return}
+    if(t.kind==="o")c.orders=[...(c.orders||[]),t.data];else c.payments=[...(c.payments||[]),t.data]}
+  EXT.trash=EXT.trash.filter(x=>x.id!==t.id);saveExt();persist();render()}
+function trashBox(){
+  const T=EXT.trash;const d=h("details",{},h("summary",{},"Çöp kutusu ("+T.length+")"));
+  const b=h("div",{class:"card",style:"margin-top:8px"});
+  if(!T.length)b.append(h("div",{class:"empty"},"Silinen kayıt yok. Sildiğiniz müşteri, sipariş ve tahsilatlar 30 gün burada durur."));
+  T.forEach(t=>{const left=Math.max(0,30-Math.floor((Date.now()-t.at)/DAY));
+    const what=t.kind==="c"?"Müşteri: "+t.data.name+" ("+(t.data.orders||[]).length+" sipariş)":t.kind==="o"?t.cname+" · "+t.data.item+" × "+t.data.qty+" · "+fmt(amt(t.data)):t.cname+" · tahsilat "+fmt(t.data.amount)+" ("+t.data.type+")";
+    b.append(h("div",{class:"line"},h("div",{style:"min-width:0"},h("b",{},what),h("small",{},"Silindi: "+new Date(t.at).toLocaleDateString("tr-TR")+" · "+left+" gün sonra kalıcı silinir")),
+      h("div",{class:"inl",style:"flex:none"},h("button",{class:"sm",onclick:()=>trashRestore(t)},"↩ Geri al"),arm("Kalıcı sil",()=>{EXT.trash=EXT.trash.filter(x=>x.id!==t.id);saveExt();render()}))))});
+  d.append(b);return d}
+
+/* ---- 5 · Ürün maliyeti ve 6 · Toplu zam ---- */
+const costOf=n=>{const k=String(n||"").replace(/ \(hediye\)$/,"");const v=EXT.costs[k];return v>0?v:0};
+const roundTo=(x,r)=>r>0?Math.round(x/r)*r:Math.round(x*100)/100;
+function applyRaise(p){
+  const f=1+p.pct/100,sel=n=>p.all||(p.items||[]).includes(n);
+  PRICES.forEach(x=>{if(sel(x[0]))x[1]=roundTo(x[1]*f,p.round)});
+  if(p.cust)customers.forEach(c=>{if(c.prices)Object.keys(c.prices).forEach(n=>{if(sel(n))c.prices[n]=roundTo(c.prices[n]*f,p.round)});(c.extra||[]).forEach(x=>{if(p.all)x[1]=roundTo(x[1]*f,p.round)})});
+  EXT.lastRaise={id:p.id,at:today(),pct:p.pct};EXT.pend=null;savePrices();saveExt();if(p.cust)persist()}
+function checkPend(){const p=EXT.pend;if(p&&p.from<=today()&&(!EXT.lastRaise||EXT.lastRaise.id!==p.id))applyRaise(p)}
+function raiseDlg(){
+  const pc=h("input",{inputmode:"decimal",placeholder:"Örn. 10",style:"max-width:120px"}),rd=h("select");[["0","Yuvarlama yok"],["10","10 TL'ye yuvarla"],["50","50 TL'ye yuvarla"],["100","100 TL'ye yuvarla"]].forEach(([v,l])=>rd.append(h("option",{value:v},l)));rd.value="50";
+  const dt=h("input",{type:"date",value:today()}),cu=h("input",{type:"checkbox",style:"flex:none;min-height:0;width:18px;padding:0"});cu.checked=true;
+  const ak=h("input",{type:"checkbox",style:"flex:none;min-height:0;width:18px;padding:0"});ak.checked=true;
+  const ks=PRICES.map(([n])=>{const k=h("input",{type:"checkbox",style:"flex:none;min-height:0;width:18px;padding:0"});k.checked=true;return[n,k]});
+  const pv=h("div",{class:"card",style:"margin-top:10px;max-height:240px;overflow:auto"}),msg=h("div",{style:"color:var(--bad);margin-top:6px"});
+  const itemsBox=h("div",{style:"display:none;margin-top:6px"},...ks.map(([n,k])=>h("label",{class:"inl",style:"font-size:13px"},k,n)));
+  const P=()=>({pct:num(pc.value),round:+rd.value,from:dt.value||today(),cust:cu.checked,all:ak.checked,items:ks.filter(x=>x[1].checked).map(x=>x[0]),id:uid()});
+  const draw=()=>{const p=P();pv.textContent="";itemsBox.style.display=ak.checked?"none":"";
+    if(!(p.pct>0)){pv.append(h("div",{class:"mut"},"Zam oranını yazın; eski ve yeni fiyatlar burada görünür."));return}
+    PRICES.forEach(([n,x])=>{const on=p.all||p.items.includes(n);pv.append(h("div",{class:"line"},h("span",{},n),h("span",{class:on?"":"mut"},on?fmt(x)+" → "+fmt(roundTo(x*(1+p.pct/100),p.round)):"değişmez")))})};
+  [pc,rd,dt,cu,ak,...ks.map(x=>x[1])].forEach(e=>{e.oninput=draw;e.onchange=draw});
+  const ok=h("button",{},"Zammı uygula");
+  const o=h("div",{class:"mdl",role:"dialog","aria-modal":"true"},h("div",{class:"card"},h("h1",{style:"font-size:19px"},"Toplu zam"),
+    h("p",{class:"mut"},"Fiyat listesine yüzde ile zam yapılır. Eski siparişler girildikleri fiyatla kalır."),
+    h("div",{class:"fg",style:"grid-template-columns:1fr 1fr;margin-top:8px"},h("label",{},"Zam oranı (%)",pc),h("label",{},"Yuvarlama",rd),h("label",{},"Geçerlilik tarihi",dt)),
+    h("label",{class:"inl",style:"margin-top:8px"},ak,"Tüm ürünlere uygula"),itemsBox,
+    h("label",{class:"inl",style:"margin-top:4px"},cu,"Müşterilere özel fiyatlara da uygula"),pv,msg,
+    h("div",{class:"inl",style:"margin-top:12px"},ok,h("button",{class:"g",onclick:()=>o.remove()},"Vazgeç"))));
+  ok.onclick=()=>{const p=P();if(!(p.pct>0&&p.pct<=200)){msg.textContent="Zam oranı 0 ile 200 arasında olmalı.";return}if(!p.all&&!p.items.length){msg.textContent="En az bir ürün seçin.";return}
+    if(p.from<=today()){applyRaise(p);popen=true}else{EXT.pend=p;saveExt();popen=true}o.remove();render()};
+  document.body.append(o);draw();pc.focus()}
+
+/* ---- 1 · Ödeme hatırlatma ---- */
+function debtAge(c){const t=totals(c);if(t.k<=0)return null;let paid=(c.payments||[]).reduce((s,x)=>s+x.amount,0);
+  const os=[...(c.orders||[])].sort((a,b)=>a.date.localeCompare(b.date));
+  for(const o of os){const a=amt(o);if(paid>=a-0.005){paid-=a;continue}return{date:o.date,days:daysSince(o.date),k:t.k}}
+  return{date:os.length?os[os.length-1].date:today(),days:0,k:t.k}}
+function remindText(c,a){const f=c.fatura||{};let t=(EXT.rem.tpl||DEF_TPL).replace(/\{ad\}/g,f.faturalanan||c.name).replace(/\{bakiye\}/g,fmt(a.k)).replace(/\{gun\}/g,String(a.days)).replace(/\{tarih\}/g,fmtD(today()));
+  if(EXT.rem.inc)t+="\n\n"+ozetText(c,ozetData(c),false);
+  if(c.share&&c.share.on&&c.share.t)t+="\n\nCari hesabınızı her zaman buradan görebilirsiniz: "+stLink(c);return t}
+function remind(c,a){const n=waNum(c.phone||(c.fatura||{}).tel);window.open("https://wa.me/"+n+"?text="+encodeURIComponent(remindText(c,a)),"_blank","noopener");c.remindedAt=today();save(c)}
+let remOpen=false;
+function remindSection(M){
+  const D=EXT.rem.days||30;
+  const L=customers.map(c=>({c,a:debtAge(c)})).filter(x=>x.a&&x.a.days>=D).sort((x,y)=>y.a.days-x.a.days);
+  const sel=h("select",{style:"flex:none;width:auto"});[15,30,45,60,90].forEach(v=>sel.append(h("option",{value:v},v+" gün")));sel.value=String(D);sel.onchange=()=>{EXT.rem.days=+sel.value;saveExt();render()};
+  M.append(h("h2",{},"Hatırlatma gerekenler ("+L.length+")"),h("div",{class:"inl mut",style:"margin-bottom:6px"},"Borcu en az",sel,"ödenmeyenler"));
+  const b=h("div",{class:"card"});
+  if(!L.length)b.append(h("div",{class:"empty"},"Bu süreyi aşan ödenmemiş borç yok. 👍"));
+  L.forEach(({c,a})=>{const hasTel=!!waNum(c.phone||(c.fatura||{}).tel);
+    b.append(h("div",{class:"line",style:"align-items:flex-start"},h("div",{style:"min-width:0;cursor:pointer",onclick:()=>{cur=c.id;render()}},h("b",{},c.name),h("small",{},a.days+" gündür ödenmemiş (en eski: "+fmtD(a.date)+")"+(c.remindedAt?" · son hatırlatma "+fmtD(c.remindedAt):""))),
+      h("div",{style:"display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none"},bal(a.k),hasTel?h("button",{class:"sm",onclick:()=>remind(c,a)},"💬 Hatırlat"):h("small",{class:"mut"},"telefon yok"))))});
+  M.append(b);
+  const tp=h("textarea",{rows:4,style:"width:100%;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)"});tp.value=EXT.rem.tpl||DEF_TPL;tp.onchange=()=>{EXT.rem.tpl=tp.value.trim()||DEF_TPL;saveExt()};
+  const inc=h("input",{type:"checkbox",style:"flex:none;min-height:0;width:18px;padding:0"});inc.checked=EXT.rem.inc!==false;inc.onchange=()=>{EXT.rem.inc=inc.checked;saveExt()};
+  const d=h("details",remOpen?{open:""}:{},h("summary",{},"Hatırlatma mesajı"),h("div",{class:"card",style:"margin-top:8px"},h("div",{class:"mut",style:"font-size:13px;margin-bottom:6px"},"Kullanabileceğiniz alanlar: {ad} {bakiye} {gun} {tarih}"),tp,h("label",{class:"inl mut",style:"margin-top:8px;font-size:13px"},inc,"Mesajın altına cari hesap özetini ekle"),
+    h("div",{class:"inl",style:"margin-top:8px"},h("button",{class:"g sm",onclick:()=>{EXT.rem.tpl=DEF_TPL;saveExt();remOpen=true;render()}},"Varsayılan mesaja dön"))));
+  d.ontoggle=()=>{remOpen=d.open};M.append(d);
+}
+
+/* ---- 2 · Site siparişini cariye bağlama ---- */
+const nrm=s=>String(s||"").toLocaleLowerCase("tr").replace(/ı/g,"i").replace(/[^a-z0-9ğüşöç]+/g," ").replace(/\b(fotograf|fotoğraf|foto|studio|stüdyo|studyo|ajans|medya|ltd|sti|şti)\b/g," ").replace(/\s+/g," ").trim();
+function webMatch(w){const n=nrm(w.customer);if(n.length<3)return[];
+  const hit=customers.filter(c=>{const a=[c.name,(c.fatura||{}).faturalanan].map(nrm).filter(Boolean);return a.some(x=>x===n)});
+  if(hit.length)return hit.map(c=>({c,exact:true}));
+  return customers.filter(c=>{const x=nrm(c.name);return x.length>=4&&(x.includes(n)||n.includes(x))}).map(c=>({c,exact:false}))}
+const webItem=w=>[w.model||"Site albümü",String(w.pkg||"").split(" · ")[1]||"",String(w.pkg||"").split(" · ")[0]].filter(Boolean).join(" ")+" (site "+w.no+")";
+function linkWeb(w,c){
+  if(customers.some(x=>(x.orders||[]).some(o=>o.site===w.id)))return;
+  const o={id:"site-"+w.id,date:String(w.date).slice(0,10),item:webItem(w),qty:1,unit:+w.amount||0,discount:0,site:w.id,st:w.stage||(daysSince(w.date)>30?"t":"h")};if(w.cargo)o.cargo=w.cargo;
+  c.orders=[...(c.orders||[]),o];
+  if(w.paid)c.payments=[...(c.payments||[]),{id:"sitep-"+w.id,date:String(w.date).slice(0,10),amount:+w.amount||0,type:PAY.includes("Kredi kartı")?"Kredi kartı":PAY[0],note:"Site siparişi "+w.no+" (PayTR)",site:w.id}];
+  w.cid=c.id;window.__webUpd&&window.__webUpd(w.id,{cid:c.id,nolink:""});save(c)}
+function unlinkWeb(w){customers.forEach(c=>{const a=(c.orders||[]).length,b=(c.payments||[]).length;c.orders=(c.orders||[]).filter(o=>o.site!==w.id);c.payments=(c.payments||[]).filter(p=>p.site!==w.id);if(a!==c.orders.length||b!==c.payments.length)persist()});
+  w.cid="";w.nolink="1";window.__webUpd&&window.__webUpd(w.id,{cid:"",nolink:"1"});render()}
+const linkedTo=w=>{for(const c of customers)if((c.orders||[]).some(o=>o.site===w.id))return c;return null};
+let autoLinkT=0;const LINK_FROM=window.__LINK_FROM||"2026-12-04"; /* bu tarihten önceki site siparişleri otomatik bağlanmaz (deneme siparişleri karışmasın) */
+function autoLink(){clearTimeout(autoLinkT);autoLinkT=setTimeout(()=>{if(!customers.length||!window.__cloudReady||!window.__cloudReady())return;let n=0;
+  WEB.forEach(w=>{if(w.nolink==="1"||String(w.date).slice(0,10)<LINK_FROM||linkedTo(w))return;const m=webMatch(w);if(m.length===1&&m[0].exact){linkWeb(w,m[0].c);n++}});},800)}
+function webStage(w){const c=linkedTo(w);if(c){const o=c.orders.find(o=>o.site===w.id);return{st:o.st||"h",cargo:o.cargo||"",c,o}}return{st:w.stage||(daysSince(w.date)>30?"t":"h"),cargo:w.cargo||""}}
+function setWebStage(w,st,cargo){const s=webStage(w);if(s.o){s.o.st=st;if(cargo)s.o.cargo=cargo;else delete s.o.cargo;save(s.c)}else{w.stage=st;w.cargo=cargo;window.__webUpd&&window.__webUpd(w.id,{stage:st,cargo});render()}}
+function webLinkUI(w){
+  const c=linkedTo(w);
+  if(c)return h("div",{class:"inl",style:"margin-top:4px;font-size:13px"},h("span",{class:"mut"},"Cari:"),h("a",{href:"#",onclick:e=>{e.preventDefault();cur=c.id;render()}},c.name),h("button",{class:"g sm",onclick:()=>unlinkWeb(w)},"Bağlantıyı kaldır"));
+  const m=webMatch(w),s=h("select",{style:"flex:1 1 140px;min-height:32px;font-size:13px"});s.append(h("option",{value:""},"Cariye bağla…"));
+  [...m.map(x=>x.c),...customers.filter(x=>!m.some(y=>y.c===x)).sort((a,b)=>a.name.localeCompare(b.name,"tr"))].forEach(x=>s.append(h("option",{value:x.id},(m.some(y=>y.c===x)?"★ ":"")+x.name)));
+  s.onchange=()=>{const t=customers.find(x=>x.id===s.value);if(t)linkWeb(w,t)};
+  return h("div",{class:"inl",style:"margin-top:4px"},s,m.length?h("small",{class:"mut"},"★ önerilen"):null)}
+
+/* ---- 13 · Ekstre bağlantısı ---- */
+const ST_BASE=(location.protocol==="https:"&&/github\.io$/.test(location.hostname)?location.origin+location.pathname.replace(/[^/]*$/,""):"https://atlasalbum.github.io/cari/");
+const stLink=c=>ST_BASE+"ekstre.html?k="+c.share.t;
+function stmtData(c){const D=ozetData(c),f=c.fatura||{};
+  return{v:1,name:f.faturalanan||c.name,rows:D.rows.map(r=>({n:r.n,q:r.paid+r.gift,g:r.gift,a:r2(r.amt)})),ind:D.ind.map(x=>({n:x.item,a:r2(amt(x))})),
+    mov:D.mov.map(x=>({d:x.date,n:x.item,q:x.qty,a:r2(amt(x)),s:stOf(x)||"",k:x.cargo||""})),pay:D.pay.map(x=>({d:x.date,t:x.type,a:x.amount})),ot:r2(D.ot),pt:r2(D.pt),k:r2(D.k)}}
+window.__stmts=()=>customers.filter(c=>c.share&&c.share.on&&c.share.t).map(c=>[c.share.t,JSON.stringify(stmtData(c))]);
+const newTok=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return[...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("")};
+function shareBox(c){
+  const s=c.share&&c.share.on&&c.share.t;
+  const d=h("details",{},h("summary",{},"Ekstre bağlantısı"+(s?" (açık)":"")));
+  const b=h("div",{class:"card",style:"margin-top:8px"});
+  b.append(h("div",{class:"mut",style:"font-size:13px"},"Bu müşteri, kendisine özel bağlantıdan güncel cari hesabını, siparişlerinin durumunu ve ödemelerini görüntüleyebilir. Yalnızca görüntüler; başka müşterileri göremez. Bağlantıyı istediğiniz an kapatabilirsiniz."));
+  if(!s)b.append(h("div",{class:"inl",style:"margin-top:8px"},h("button",{onclick:()=>{c.share={on:true,t:newTok(),at:today()};save(c)}},"Bağlantı oluştur"),h("button",{class:"g",onclick:()=>stmtPreview(c)},"Müşterinin göreceği sayfa")));
+  else{const url=stLink(c),wn=waNum(c.phone||(c.fatura||{}).tel);
+    const cp=h("button",{class:"g sm"},"Kopyala");cp.onclick=async()=>{try{await navigator.clipboard.writeText(url);cp.textContent="Kopyalandı ✓"}catch(e){prompt("Bağlantı:",url)}};
+    b.append(h("div",{class:"inl",style:"margin-top:8px"},h("input",{value:url,readonly:"",onclick:e=>e.target.select(),style:"font-size:13px"}),cp),
+      h("div",{class:"inl",style:"margin-top:8px"},wn?h("button",{class:"sm",onclick:()=>window.open("https://wa.me/"+wn+"?text="+encodeURIComponent("Merhaba, Atlas Albüm cari hesabınızı, siparişlerinizin durumunu ve ödemelerinizi bu bağlantıdan her zaman görebilirsiniz:\n"+url),"_blank","noopener")},"💬 WhatsApp'la gönder"):null,
+        h("button",{class:"g sm",onclick:()=>stmtPreview(c)},"Önizle"),
+        arm("Yeni bağlantı",()=>{window.__stDel&&window.__stDel(c.share.t);c.share={on:true,t:newTok(),at:today()};save(c)},"g sm"),
+        arm("Bağlantıyı kapat",()=>{window.__stDel&&window.__stDel(c.share.t);delete c.share;save(c)})),
+      h("small",{class:"mut",style:"display:block;margin-top:6px"},"Oluşturulma: "+fmtD(c.share.at)+" · Değişiklikler sayfaya birkaç saniye içinde yansır."))}
+  d.append(b);return d}
+function stmtPreview(c){const o=h("div",{class:"mdl ozetm",role:"dialog","aria-modal":"true"});const f=h("iframe",{style:"width:100%;height:78vh;border:0;border-radius:12px;background:#fff",title:"Ekstre önizleme"});
+  o.append(h("div",{class:"card"},h("div",{class:"inl",style:"justify-content:space-between;margin-bottom:8px"},h("b",{},"Müşterinin göreceği sayfa"),h("button",{class:"g sm",onclick:()=>o.remove()},"Kapat")),f));document.body.append(o);
+  f.srcdoc="<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body>"+STMT_RENDER_SRC+"<div id=r></div><script>document.getElementById('r').innerHTML=stmtHTML("+JSON.stringify(Object.assign(stmtData(c),{at:new Date().toISOString()})).replace(/</g,"\\u003c")+")<\/script>"}
+
+/* ---- 3 · Yaklaşan ve geciken teslimler (Hazırlanacaklar sekmesinin üstü) ---- */
+function dueSection(M){
+  const R=[];customers.forEach(c=>(c.orders||[]).forEach(o=>{if(stOf(o)==="h"&&(+o.qty||0)>0)R.push({c,o,due:addBiz(o.date,DUE_DAYS)})}));
+  WEB.forEach(w=>{if(linkedTo(w))return;const s=webStage(w);if(s.st==="h")R.push({w,due:addBiz(String(w.date).slice(0,10),DUE_DAYS)})});
+  R.sort((a,b)=>a.due.localeCompare(b.due));
+  const late=R.filter(x=>bizLeft(x.due)<0).length,soon=R.filter(x=>{const l=bizLeft(x.due);return l>=0&&l<=2}).length;
+  const d=h("details",late||soon?{open:""}:{},h("summary",{},h("b",{},"Teslim takvimi"),"  ",late?h("span",{class:"due late"},late+" gecikmiş"):null,soon?h("span",{class:"due soon"},soon+" yaklaşan"):null,!late&&!soon?h("span",{class:"mut"},"gecikme yok"):null));
+  const b=h("div",{class:"card",style:"margin-top:8px"});
+  if(!R.length)b.append(h("div",{class:"empty"},"Hazırlanan iş yok."));
+  R.slice(0,60).forEach(x=>{
+    if(x.w){const w=x.w;b.append(h("div",{class:"line"},h("div",{style:"min-width:0"},h("b",{},"🌐 "+(w.customer||"Site")),h("small",{},[w.model,String(w.pkg||"").split(" · ")[1],w.no].filter(Boolean).join(" · ")+" · "+fmtD(String(w.date).slice(0,10))),dueBadge(String(w.date).slice(0,10))),h("button",{class:"sm",onclick:()=>setWebStage(w,"r","")},"✓ Hazır")));return}
+    b.append(h("div",{class:"line"},h("div",{style:"min-width:0;cursor:pointer",onclick:()=>{cur=x.c.id;render()}},h("b",{},x.c.name),h("small",{},x.o.item+" × "+x.o.qty+" · "+fmtD(x.o.date)),dueBadge(x.o.date)),h("button",{class:"sm",onclick:()=>{x.o.st="r";save(x.c)}},"✓ Hazır")))});
+  d.append(b);M.prepend(d);
+}
+
+
+function webStageBadge(w){const s=webStage(w);return h("div",{class:"inl",style:"gap:6px;margin-top:4px"},h("button",{class:"stb "+s.st,style:"margin-left:0",onclick:()=>stageDlg("Site siparişi durumu",s.st,s.cargo,(k,cg)=>setWebStage(w,k,cg))},STN[s.st]+(s.cargo&&(s.st==="k"||s.st==="t")?" · "+s.cargo:"")),s.st==="h"?dueBadge(String(w.date).slice(0,10)):null)}
+window.__stmts=()=>[];
+
 render();
 bkInit();
 </script>
@@ -932,7 +1126,9 @@ async function main(){
   catch(e){setChip("☁ Bulut kapalı · yerel çalışıyor",true);return}
   const app=A.initializeApp(CFG),auth=Au.getAuth(app);
   let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
-  const cCol=F.collection(db,"customers"),sRef=F.doc(db,"settings","main");
+  const cCol=F.collection(db,"customers"),sRef=F.doc(db,"settings","main"),eRef=F.doc(db,"settings","ext");
+  let knownE=null,lastRemoteE=null,extReady=false;const knownSt=new Map();
+  const eJ=()=>JSON.stringify(window.__extGet());
 
   const G=()=>window.__cloudGet();
   const sJ=()=>{const g=G();return JSON.stringify({prices:g.prices,gone:g.gone,promos:g.promos})};
@@ -1044,12 +1240,16 @@ async function main(){
       return;
     }
     const sj=sJ(),pushS=(settingsReady||(settingsMissing&&ops.length>0))&&sj!==knownS;if(pushS)settingsReady=true;
-    if(!ops.length&&!dels.length&&!pushS){if(deferred){const s=deferred;deferred=null;reconcile(s)}status(lastSnap);return}
+    const ej=eJ(),pushE=extReady&&ej!==knownE;
+    const stOps=(window.__stmts?window.__stmts():[]).filter(([t,j])=>knownSt.get(t)!==j);
+    if(!ops.length&&!dels.length&&!pushS&&!pushE&&!stOps.length){if(deferred){const s=deferred;deferred=null;reconcile(s)}status(lastSnap);return}
     deferred=null;failed=false;setChip("☁ Gönderiliyor…");
     const ps=[];
     for(const [id,j] of ops){known.set(id,j);ps.push(F.setDoc(F.doc(db,"customers",id),{j,u:Date.now()}))}
     for(const id of dels){known.delete(id);ps.push(F.deleteDoc(F.doc(db,"customers",id)))}
     if(pushS){knownS=sj;ps.push(F.setDoc(sRef,{j:sj,u:Date.now()}))}
+    if(pushE){knownE=ej;ps.push(F.setDoc(eRef,{j:ej,u:Date.now()}))}
+    for(const [t,j] of stOps){knownSt.set(t,j);ps.push(F.setDoc(F.doc(db,"statements",t),{j:JSON.stringify(Object.assign(JSON.parse(j),{at:new Date().toISOString()})),u:Date.now()}))}
     saveIds();
     try{await Promise.all(ps)}
     catch(e){failed=true;const c=e&&(e.code||e.message)||"hata";setChip("☁ Kaydedilemedi: "+c,true);
@@ -1060,15 +1260,23 @@ async function main(){
   function stop(){unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[]}
   function start(){
     initC=false;initS=false;ready=false;asked=false;localOnly=false;failed=false;
-    known.clear();knownS=null;lastRemoteS=null;settingsReady=false;settingsMissing=false;
+    known.clear();knownS=null;lastRemoteS=null;settingsReady=false;settingsMissing=false;knownE=null;lastRemoteE=null;extReady=false;knownSt.clear();
     showOverlay("Bulutla eşitleniyor…");
     unsubs.push(F.onSnapshot(cCol,{includeMetadataChanges:true},snap=>{reconcile(snap);status(snap)},fail));
     unsubs.push(F.onSnapshot(sRef,{includeMetadataChanges:true},reconcileS,fail));
+    unsubs.push(F.onSnapshot(eRef,{includeMetadataChanges:true},snap=>{
+      if(snap.exists()){const j=snap.data().j;if(typeof j==="string"&&!snap.metadata.hasPendingWrites&&j!==lastRemoteE){lastRemoteE=j;if(j!==eJ()){try{window.__extApply(JSON.parse(j))}catch(e){}}knownE=eJ()}extReady=true}
+      else if(!snap.metadata.fromCache){extReady=true;window.__cloudPush()}
+    },e=>console.warn("ext",e&&e.code)));
+    unsubs.push(F.onSnapshot(F.doc(db,"settings","drive"),snap=>{if(snap.exists()){try{window.__driveSet(JSON.parse(snap.data().j))}catch(e){}}},()=>{}));
     unsubs.push(F.onSnapshot(F.collection(db,"questions"),snap=>{window.__qSet(snap.docs.map(d=>({...d.data(),id:d.id})))},e=>console.warn("questions",e&&e.code)));
     unsubs.push(F.onSnapshot(F.collection(db,"webOrders"),snap=>{window.__webSet(snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>!x.hidden))},e=>window.__webErr(e&&e.code||"hata")));
   }
   window.__qUpd=(id,data)=>F.setDoc(F.doc(db,"questions",id),data,{merge:true}).catch(e=>alert("Kaydedilemedi ("+(e&&e.code||e)+")"));
   window.__qDel=id=>F.deleteDoc(F.doc(db,"questions",id)).catch(e=>alert("Silinemedi ("+(e&&e.code||e)+")"));
+  window.__webUpd=(id,data)=>F.setDoc(F.doc(db,"webOrders",id),data,{merge:true}).catch(e=>alert("Site siparişi güncellenemedi ("+(e&&e.code||e)+")"));
+  window.__stDel=t=>{knownSt.delete(t);F.deleteDoc(F.doc(db,"statements",t)).catch(()=>{})};
+  window.__cloudReady=()=>ready&&!localOnly;
   window.__webDel=id=>F.setDoc(F.doc(db,"webOrders",id),{hidden:true},{merge:true}).catch(e=>alert("Silinemedi ("+(e&&e.code||e)+")"));
   window.__cloudOut=()=>{if(auth.currentUser&&confirm("Bu cihazdan çıkış yapılsın mı? Veriler bulutta kalır, tekrar girişte şifre istenir."))Au.signOut(auth)};
   window.__cloudPw=async function(){
