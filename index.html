@@ -147,6 +147,9 @@ button.rc.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(
 .vlb span{flex:1;text-align:center;font-size:11px;color:var(--mut)}
 .lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}
 @media (max-width:760px){.rgrid{grid-template-columns:1fr 1fr}.rc .v{font-size:19px}}
+@media(max-width:600px){.tabs{display:grid;grid-template-columns:repeat(4,auto)}.tabs button.tw{grid-column:1/-1;min-height:36px}}
+@media(max-width:600px){.tabs button{font-size:14px;padding-left:6px;padding-right:6px}}
+@media(max-width:370px){.tabs button{font-size:13px}}
 </style></head>
 <body><div id="app"></div><div id="bk" style="display:none"></div>
 
@@ -479,7 +482,7 @@ function totals(c){const o=(c.orders||[]).reduce((s,x)=>s+x.qty*x.unit-(x.discou
 function arm(label,fn,cls){let t;const b=h("button",{class:cls||"d sm"},label);b.onclick=()=>{if(b.dataset.a){fn();return}b.dataset.a=1;b.textContent="Emin misin?";t=setTimeout(()=>{delete b.dataset.a;b.textContent=label},3000)};return b}
 function bal(k){return h("b",{class:k>0?"pos":"neg"},fmt(k))}
 function render(){const keep=window.scrollY;app=ROOT;app.textContent="";const c=cur&&customers.find(c=>c.id===cur);c?detail(c):(cur=null,tab==="debt"?debt():tab==="year"?year():tab==="prep"?prep():tab==="web"?web():list());stripe();window.scrollTo(0,keep)}
-function tabs(){return h("div",{class:"tabs"},h("button",{class:tab==="list"?"":"g",onclick:()=>{tab="list";render()}},"Müşteriler"),h("button",{class:tab==="debt"?"":"g",onclick:()=>{tab="debt";render()}},"Toplam alacak"),h("button",{class:tab==="year"?"":"g",onclick:()=>{tab="year";render()}},"Yıllık rapor"),h("button",{class:tab==="prep"?"":"g",onclick:()=>{tab="prep";render()}},"Hazırlanacaklar"+(customers.reduce((s,c)=>s+prepCount(c),0)?" ("+customers.reduce((s,c)=>s+prepCount(c),0)+")":"")),h("button",{class:tab==="web"?"":"g",onclick:()=>{tab="web";render()}},"Site siparişleri"+(WEB.length?" ("+WEB.filter(x=>webY(x)===new Date().getFullYear()).length+")":"")))}
+function tabs(){return h("div",{class:"tabs"},h("button",{class:tab==="list"?"":"g",onclick:()=>{tab="list";render()}},"Müşteriler"),h("button",{class:tab==="debt"?"":"g",onclick:()=>{tab="debt";render()}},"Toplam alacak"),h("button",{class:tab==="year"?"":"g",onclick:()=>{tab="year";render()}},"Yıllık rapor"),h("button",{class:tab==="prep"?"":"g",onclick:()=>{tab="prep";render()}},"Hazırlanacaklar"+(customers.reduce((s,c)=>s+prepCount(c),0)?" ("+customers.reduce((s,c)=>s+prepCount(c),0)+")":"")),h("button",{class:tab==="web"?"tw":"g tw",onclick:()=>{tab="web";render()}},"Site siparişleri"+(WEB.length?" ("+WEB.filter(x=>webY(x)===new Date().getFullYear()).length+")":"")))}
 function typeConfirm(title,msg,fn){
   const inp=h("input",{placeholder:"Onay için SIFIRLA yazın"});
   const ok=h("button",{class:"d"},"Sıfırla");ok.disabled=true;
