@@ -457,7 +457,21 @@ function ozet(c){
   draw();document.body.append(o);
 }
 const stOf=o=>/^İndirim/.test(o.item)?null:(o.st||"r");
-const prepCount=c=>(c.orders||[]).reduce((s,o)=>s+(stOf(o)==="h"?(+o.qty||0):0),0);
+const tesOf=o=>Math.min(Math.max(+o.tes||0,0),+o.qty||0);
+const remOf=o=>(+o.qty||0)-tesOf(o);
+const prepCount=c=>(c.orders||[]).reduce((s,o)=>s+(stOf(o)==="h"?remOf(o):0),0);
+function tesInfo(o){const t=tesOf(o);if(!t)return null;return h("span",{class:"due",style:"color:var(--acc)",title:(o.tesL||[]).map(x=>fmtD(x.d)+": "+x.n+" adet").join("\n")},t+" teslim · "+remOf(o)+" kalan")}
+function tesDlg(c,o){
+  const q=+o.qty||0,t=tesOf(o),r=q-t;
+  editDlg("Kısmi teslim · "+o.item,[{k:"n",l:"Teslim edilen adet (toplam "+q+", teslim edilen "+t+", kalan "+r+"). Düzeltmek için eksi yazabilirsiniz.",v:String(r),m:"numeric"}],v=>{
+    const n=Math.round(num(v.n));if(!n)return "Bir adet girin.";
+    if(n>r)return "En fazla "+r+" adet teslim edilebilir.";
+    if(t+n<0)return "Teslim edilen adet sıfırın altına inemez.";
+    o.tes=t+n;(o.tesL=o.tesL||[]).push({d:today(),n});
+    if(o.tes>=q){o.st="t"}else if(stOf(o)!=="h"&&n<0){o.st="h"}
+    save(c);
+  },v=>{const n=Math.round(num(v.n));if(!n)return "";const nt=Math.min(Math.max(t+n,0),q);return nt+" teslim · "+(q-nt)+" kalan"+(nt>=q?" → sipariş «Teslim edildi» olur":"")});
+}
 function stBadge(c,o){const t=stOf(o);if(!t)return null;return h("button",{class:"stb "+t,title:t==="h"?"Hazır olarak işaretlemek için tıklayın":"Durumu değiştirmek (kargo, teslim) için tıklayın",onclick:()=>{if(t==="h"){o.st="r";save(c);return}stageDlg("Sipariş durumu",t,o.cargo,(k,cg)=>{o.st=k;if(cg)o.cargo=cg;else delete o.cargo;save(c)})}},(STN[t]||t)+(o.cargo&&(t==="k"||t==="t")?" · "+o.cargo:""))}
 const prevUnits=(c,n)=>sales(c).filter(x=>x.item===n||x.item===n+" (hediye)").reduce((a,x)=>a+x.qty,0);
 let draft=null;
@@ -563,14 +577,14 @@ function prep(){
   const root=app,A=h("div",{class:"a"}),M=h("div",{class:"main"});
   const byI=new Map(),byC=[];
   customers.forEach(c=>{
-    const ls=(c.orders||[]).filter(o=>stOf(o)==="h"&&(+o.qty||0)>0);if(!ls.length)return;
+    const ls=(c.orders||[]).filter(o=>stOf(o)==="h"&&remOf(o)>0);if(!ls.length)return;
     const cm=new Map();
     ls.forEach(o=>{
-      const q=+o.qty||0;let g=byI.get(o.item);if(!g){g={item:o.item,total:0,rows:new Map()};byI.set(o.item,g)}
+      const q=remOf(o);let g=byI.get(o.item);if(!g){g={item:o.item,total:0,rows:new Map()};byI.set(o.item,g)}
       g.total+=q;let r=g.rows.get(c.id);if(!r){r={c,qty:0,dates:[]};g.rows.set(c.id,r)}r.qty+=q;r.dates.push(o.date);
       cm.set(o.item,(cm.get(o.item)||0)+q);
     });
-    byC.push({c,items:[...cm.entries()],total:ls.reduce((s,o)=>s+(+o.qty||0),0)});
+    byC.push({c,items:[...cm.entries()],total:ls.reduce((s,o)=>s+remOf(o),0)});
   });
   const pi=n=>{const i=PRICES.findIndex(x=>x[0]===n);return i<0?1e9:i};
   const items=[...byI.values()].sort((a,b)=>pi(a.item)-pi(b.item)||a.item.localeCompare(b.item,"tr"));
@@ -662,7 +676,7 @@ function detail(c){
   const ob=h("div",{class:"card",style:"margin-top:8px"});
   const os=ordView(c);
   if(!os.length)ob.append(h("div",{class:"empty"},"Sipariş yok."));
-  os.forEach((o,i)=>ob.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),stBadge(c,o),stOf(o)==="h"?dueBadge(o.date):null,o.site?h("span",{class:"due"},"🌐 site"):null,h("small",{},o.date+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.promo?" · "+o.promo:"")+(o.note?" · "+o.note:""))),h("div",{class:"inl"},h("b",{},fmt(amt(o))),h("button",{class:"g sm",onclick:()=>editOrder(c,o)},"Düzenle"),arm("Sil",()=>{trashPush("o",c,o);c.orders=c.orders.filter(x=>x.id!==o.id);save(c)})))));
+  os.forEach((o,i)=>ob.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),stBadge(c,o),tesInfo(o),stOf(o)==="h"?dueBadge(o.date):null,o.site?h("span",{class:"due"},"🌐 site"):null,h("small",{},o.date+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.promo?" · "+o.promo:"")+(o.note?" · "+o.note:""))),h("div",{class:"inl"},h("b",{},fmt(amt(o))),(+o.qty||0)>1&&(stOf(o)==="h"||tesOf(o)>0)?h("button",{class:"g sm",title:"Bu siparişin bir kısmını teslim edildi olarak işaretle",onclick:()=>tesDlg(c,o)},"Teslim ekle"):null,h("button",{class:"g sm",onclick:()=>editOrder(c,o)},"Düzenle"),arm("Sil",()=>{trashPush("o",c,o);c.orders=c.orders.filter(x=>x.id!==o.id);save(c)})))));
   app.append(ob);
   const pd=h("input",{type:"date",value:today()}),pa=h("input",{placeholder:"Tutar (TL)"}),pt=h("select");PAY.forEach(x=>pt.append(h("option",{value:x},x)));
   const pn=h("input",{placeholder:"Not (isteğe bağlı)"});
@@ -1095,7 +1109,7 @@ function stmtPreview(c){const o=h("div",{class:"mdl ozetm",role:"dialog","aria-m
 
 /* ---- 3 · Yaklaşan ve geciken teslimler (Hazırlanacaklar sekmesinin üstü) ---- */
 function dueSection(M){
-  const R=[];customers.forEach(c=>(c.orders||[]).forEach(o=>{if(stOf(o)==="h"&&(+o.qty||0)>0)R.push({c,o,due:addBiz(o.date,DUE_DAYS)})}));
+  const R=[];customers.forEach(c=>(c.orders||[]).forEach(o=>{if(stOf(o)==="h"&&remOf(o)>0)R.push({c,o,due:addBiz(o.date,DUE_DAYS)})}));
   WEB.forEach(w=>{if(linkedTo(w))return;const s=webStage(w);if(s.st==="h")R.push({w,due:addBiz(String(w.date).slice(0,10),DUE_DAYS)})});
   R.sort((a,b)=>a.due.localeCompare(b.due));
   const late=R.filter(x=>bizLeft(x.due)<0).length,soon=R.filter(x=>{const l=bizLeft(x.due);return l>=0&&l<=2}).length;
@@ -1104,7 +1118,7 @@ function dueSection(M){
   if(!R.length)b.append(h("div",{class:"empty"},"Hazırlanan iş yok."));
   R.slice(0,60).forEach(x=>{
     if(x.w){const w=x.w;b.append(h("div",{class:"line"},h("div",{style:"min-width:0"},h("b",{},"🌐 "+(w.customer||"Site")),h("small",{},[w.model,String(w.pkg||"").split(" · ")[1],w.no].filter(Boolean).join(" · ")+" · "+fmtD(String(w.date).slice(0,10))),dueBadge(String(w.date).slice(0,10))),h("button",{class:"sm",onclick:()=>setWebStage(w,"r","")},"✓ Hazır")));return}
-    b.append(h("div",{class:"line"},h("div",{style:"min-width:0;cursor:pointer",onclick:()=>{cur=x.c.id;render()}},h("b",{},x.c.name),h("small",{},x.o.item+" × "+x.o.qty+" · "+fmtD(x.o.date)),dueBadge(x.o.date)),h("button",{class:"sm",onclick:()=>{x.o.st="r";save(x.c)}},"✓ Hazır")))});
+    b.append(h("div",{class:"line"},h("div",{style:"min-width:0;cursor:pointer",onclick:()=>{cur=x.c.id;render()}},h("b",{},x.c.name),h("small",{},x.o.item+" × "+x.o.qty+(tesOf(x.o)?" ("+remOf(x.o)+" kalan)":"")+" · "+fmtD(x.o.date)),dueBadge(x.o.date)),h("button",{class:"sm",onclick:()=>{x.o.st="r";save(x.c)}},"✓ Hazır")))});
   d.append(b);M.prepend(d);
 }
 
