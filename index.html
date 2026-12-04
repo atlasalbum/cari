@@ -948,13 +948,13 @@ const DAY=864e5;
 const dOf=s=>{const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
 const isoOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const daysSince=s=>{const d=dOf(s);return d?Math.floor((dOf(today())-d)/DAY):0};
-function addBiz(s,n){const d=dOf(s);if(!d)return"";let k=0;while(k<n){d.setDate(d.getDate()+1);const w=d.getDay();if(w!==0&&w!==6)k++}return isoOf(d)}
-function bizLeft(due){const t=dOf(today()),d=dOf(due);if(!d)return 0;if(d<t){return-Math.round((t-d)/DAY)}let k=0;const x=new Date(t);while(x<d){x.setDate(x.getDate()+1);const w=x.getDay();if(w!==0&&w!==6)k++}return k}
-const DUE_DAYS=7;
+function addBiz(s,n){const d=dOf(s);if(!d)return"";d.setDate(d.getDate()+n);return isoOf(d)} /* takvim günü */
+function bizLeft(due){const t=dOf(today()),d=dOf(due);if(!d)return 0;if(d<t){return-Math.round((t-d)/DAY)}return Math.round((d-t)/DAY)}
+const DUE_DAYS=10;
 function dueBadge(date){const due=addBiz(date,DUE_DAYS),l=bizLeft(due);
   if(l<0)return h("span",{class:"due late",title:"Hedef teslim: "+fmtD(due)},"⚠ "+(-l)+" gün gecikti");
-  if(l<=2)return h("span",{class:"due soon",title:"Hedef teslim: "+fmtD(due)},"⏱ "+(l===0?"bugün":l+" iş günü")+" kaldı");
-  return h("span",{class:"due",title:"Hedef teslim (7 iş günü)"},"Teslim "+fmtD(due))}
+  if(l<=2)return h("span",{class:"due soon",title:"Hedef teslim: "+fmtD(due)},"⏱ "+(l===0?"bugün":l+" gün")+" kaldı");
+  return h("span",{class:"due",title:"Hedef teslim (sipariş tarihinden "+DUE_DAYS+" gün sonra)"},"Teslim "+fmtD(due))}
 const STN={h:"● Hazırlanıyor",r:"✓ Hazır",k:"🚚 Kargoda",t:"✓✓ Teslim edildi"};
 const STK=Object.keys(STN);
 function stageDlg(title,st,cargo,onSave){
