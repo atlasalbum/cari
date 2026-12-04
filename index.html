@@ -134,6 +134,12 @@ details{margin-top:14px}
 @media (prefers-color-scheme:dark){.stb.h{color:#fbbf24;background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.4)}.stb.r{color:#6fd49b;background:rgba(111,212,155,.14);border-color:rgba(111,212,155,.4)}}
 .prep{color:#a16207}@media (prefers-color-scheme:dark){.prep{color:#fbbf24}}
 .rgrid{display:grid;gap:10px;margin-top:10px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+button.tl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:96px;text-align:left;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:400;box-shadow:none}
+button.tl .k{font-weight:700;font-size:15px}button.tl .v{font-size:24px;font-weight:800;line-height:1.1}button.tl small{color:var(--mut);font-size:12px}
+button.tl.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+button.tl.grp{min-height:84px;background:var(--alt)}button.tl.grp.on{background:var(--card)}
+.tl .bar{width:100%;margin-top:auto}
 button.rc{display:block;width:100%;flex:none;text-align:left;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:0;font-weight:400;box-shadow:none}
 button.rc.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 35%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 10%,var(--card)),var(--card))}
 .rc .k{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
@@ -300,7 +306,7 @@ let customers=[],cur=null,q="",tab="list",fopen=false,flt="all";
 try{customers=JSON.parse(localStorage.getItem(K)||"[]");customers.forEach(c=>{delete c.ordManual})}catch(e){customers=[]}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 let gone={o:[],p:[]},yr=new Date().getFullYear(),popen=false,ppopen=false;
-let WEB=[],WEB_ERR="",wq="",rp="ciro",rall=false,rq="",QS=[];
+let WEB=[],WEB_ERR="",wq="",rp="ciro",rall=false,rq="",QS=[],rgrp="all",rsel=null;
 window.__qSet=l=>{QS=l.sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));if(!cur)render()};
 const qNew=()=>QS.filter(x=>x.status==="new").length;
 window.__webSet=l=>{WEB=l;WEB_ERR="";if(!cur)render()};
@@ -854,16 +860,39 @@ function year(){
     if(!any)box.append(h("div",{class:"empty"},"Bu yıl için tahsilat yok."));
     app.append(h("h2",{},"Aylar"),box);
   }else if(rp==="adet"){
-    const inp=h("input",{placeholder:"Ürün ara…",value:rq});
-    const box=h("div",{class:"card"});
-    const fill=()=>{box.textContent="";const t=rq.trim().toLocaleLowerCase("tr");const F=pl.filter(g=>!t||g.n.toLocaleLowerCase("tr").includes(t));const S=(rall||t)?F:F.slice(0,10),pmx=Math.max(...pl.map(g=>g.t),1);
-      S.forEach(g=>{const L=Object.entries(g.c).sort((a,b)=>b[1]-a[1]);const d=h("details",{class:"mrow"},h("summary",{style:"display:flex;justify-content:space-between;gap:10px;align-items:center"},h("div",{style:"flex:1"},h("b",{},g.n),h("div",{class:"bar",style:"margin:4px 0 0"},h("i",{style:"width:"+Math.round(g.t/pmx*100)+"%;background:var(--acc)"}))),h("b",{},g.t+" adet")));L.forEach(([k,v])=>d.append(h("div",{class:"line",style:"padding-left:12px"},h("span",{},k),h("b",{},v+" adet"))));box.append(d)});
-      if(!F.length)box.append(h("div",{class:"empty"},pl.length?"Eşleşen ürün yok.":"Bu yıl için ürün kaydı yok."));
-      if(!rall&&!t&&F.length>10)box.append(h("button",{class:"g",style:"width:100%;margin-top:8px",onclick:()=>{rall=true;fill()}},"Tümünü göster ("+F.length+" ürün)"))};
+    /* Ürün adetleri: grup kutuları + ebat kutuları */
+    const GRP=[["alb","Albüm işleri"],["okul","Okul / tek sayfa"],["baski","Fotoğraf baskı"],["diger","Diğer"]];
+    const grpOf=n=>{const t=n.toLocaleLowerCase("tr");if(/okul|tek sayfa|tek yaprak|1 yaprak|mezun/.test(t))return"okul";if(/bask[ıi]|foto/.test(t))return"baski";if(/\d{2}\s*[x×]\s*\d{2}/.test(t))return"alb";return"diger"};
+    const sizeOf=n=>{const m=n.match(/(\d{2})\s*[x×]\s*(\d{2})/);return m?m[1]+"x"+m[2]:null};
+    const T=new Map();
+    pl.forEach(g=>{const gr=grpOf(g.n),sz=gr==="alb"?sizeOf(g.n):null,key=gr+"|"+(sz||g.n);let t=T.get(key);if(!t){t={key,gr,name:sz||g.n,t:0,parts:{},c:{}};T.set(key,t)}t.t+=g.t;const pn=sz?(g.n.replace(/\d{2}\s*[x×]\s*\d{2}/,"").trim()||g.n):g.n;t.parts[pn]=(t.parts[pn]||0)+g.t;Object.entries(g.c).forEach(([k,v])=>t.c[k]=(t.c[k]||0)+v)});
+    const tiles=[...T.values()],gt={};tiles.forEach(t=>gt[t.gr]=(gt[t.gr]||0)+t.t);
+    if(rgrp!=="all"&&!gt[rgrp])rgrp="all";
+    app.append(h("h2",{},yr+" · Atölye ürün adetleri"));
+    const gg=h("div",{class:"tgrid",style:"margin-bottom:14px"});
+    gg.append(h("button",{class:"tl grp"+(rgrp==="all"?" on":""),onclick:()=>{rgrp="all";rsel=null;render()}},h("span",{class:"k"},"Tümü"),h("span",{class:"v"},String(pt)),h("small",{},"adet")));
+    GRP.forEach(([k,l])=>{if(!gt[k])return;gg.append(h("button",{class:"tl grp"+(rgrp===k?" on":""),onclick:()=>{rgrp=k;rsel=null;render()}},h("span",{class:"k"},l),h("span",{class:"v"},String(gt[k])),h("small",{},"%"+Math.round(gt[k]/Math.max(pt,1)*100)+" · adet")))});
+    app.append(gg);
+    const inp=h("input",{placeholder:"Ürün ara…",value:rq,style:"margin-bottom:10px"});
+    const tg=h("div",{class:"tgrid"}),det=h("div");
+    const nk=s=>{const m=String(s).match(/(\d+)\D+(\d+)/);return m?(+m[1])*1000+(+m[2]):1e9};
+    const fill=()=>{tg.textContent="";det.textContent="";const q=rq.trim().toLocaleLowerCase("tr");
+      const F=tiles.filter(t=>(rgrp==="all"||t.gr===rgrp)&&(!q||t.name.toLocaleLowerCase("tr").includes(q)||Object.keys(t.parts).some(p=>p.toLocaleLowerCase("tr").includes(q))))
+        .sort((a,b)=>{const go=x=>GRP.findIndex(g=>g[0]===x.gr);return go(a)-go(b)||(a.gr==="alb"?nk(a.name)-nk(b.name):0)||b.t-a.t||a.name.localeCompare(b.name,"tr")});
+      const mx=Math.max(1,...F.map(t=>t.t));
+      F.forEach(t=>{const sub=Object.entries(t.parts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>(k===t.name?"":k+" ")+v).filter(Boolean);
+        tg.append(h("button",{class:"tl"+(rsel===t.key?" on":""),onclick:()=>{rsel=rsel===t.key?null:t.key;fill()}},h("span",{class:"k"},t.name),h("span",{class:"v"},String(t.t)),h("small",{},Object.keys(t.parts).length>1?sub.join(" · "):"adet"),h("div",{class:"bar"},h("i",{style:"width:"+Math.round(t.t/mx*100)+"%;background:var(--acc)"}))))});
+      if(!F.length)tg.append(h("div",{class:"empty"},pl.length?"Eşleşen ürün yok.":"Bu yıl için ürün kaydı yok."));
+      const st=F.find(t=>t.key===rsel);
+      if(st){const L=Object.entries(st.c).sort((a,b)=>b[1]-a[1]);const bx=h("div",{class:"card",style:"margin-top:12px"},h("div",{class:"inl",style:"justify-content:space-between"},h("b",{},st.name+" · müşteri dökümü"),h("b",{},st.t+" adet")));
+        if(Object.keys(st.parts).length>1)bx.append(h("small",{class:"mut",style:"display:block;margin-bottom:6px"},Object.entries(st.parts).map(([k,v])=>k+": "+v).join(" · ")));
+        L.forEach(([k,v])=>bx.append(h("div",{class:"line"},h("span",{},k),h("b",{},v+" adet"))));det.append(bx);
+        requestAnimationFrame(()=>{try{bx.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}})}
+      stripe()};
     inp.oninput=()=>{rq=inp.value;fill()};fill();
-    app.append(h("h2",{},yr+" · Atölye ürün adetleri"),inp,box);
+    app.append(inp,tg,det);
     if(W.length)app.append(h("button",{class:"g",style:"width:100%;margin-top:10px",onclick:()=>{rp="site";render()}},"🌐 Site siparişleri: "+W.length+" adet →"));
-    app.append(h("p",{class:"mut"},"Ürüne dokunun, müşteri dökümü açılır. Hediyeler asıl ürüne dahildir; indirim ve tasarım satırları sayılmaz."+(noI?" Eski silinen müşterilerin ürün adedi kayıtlı değildir (ciroya dahildir).":"")));
+    app.append(h("p",{class:"mut"},"Üstteki kutulardan grubu seçin; bir ebata dokunun, müşteri dökümü açılır. Albümler ebata göre birleştirilir (set ve tek birlikte). Hediyeler asıl ürüne dahildir; indirim ve tasarım satırları sayılmaz."+(noI?" Eski silinen müşterilerin ürün adedi kayıtlı değildir (ciroya dahildir).":"")));
   }else{
     const mn=Array(12).fill(0),mpd=Array(12).fill(0);W.forEach(x=>{const i=webM(x);if(i<0)return;mn[i]++;if(x.paid)mpd[i]+=+x.amount||0});
     const sp=sum(mpd);
