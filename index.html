@@ -1164,7 +1164,9 @@ const pPend=cid=>PREQ.filter(r=>r.kind==="pay"&&!r.state&&(!cid||r.cid===cid));
 const ACN={ro:"Sadece görüntüleme",part:"Kısmi denetim",full:"Tam denetim",off:"Kapalı"};
 function pSafeSet(r){PSAFE=r?{ok:!!r.ok,leak:!!r.leak,own:!!r.own,at:Date.now()}:null;try{localStorage.setItem(K+".psafe",JSON.stringify(PSAFE))}catch(e){}}
 function pPrices(c){return itemsFor(c).filter(([n])=>!/^İndirim/.test(n)).map(([n,p])=>({n,p:+p||0}))}
-function pSync(){if(!window.__portalUpd)return;const rdy=window.__cloudReady&&window.__cloudReady();PORTAL.forEach(p=>{const c=customers.find(x=>x.id===p.cid);if(!c){if(rdy&&customers.length&&p.access!=="off")window.__portalUpd(p.id,{access:"off",want:null});return}const pr=pPrices(c);if(JSON.stringify(pr)!==JSON.stringify(p.prices||[])||p.name!==c.name)window.__portalUpd(p.id,{prices:pr,name:c.name})})}
+function pShipDef(c){const f=c.fatura||{};return [f.faturalanan||c.name,f.tel||c.phone||"",[f.adres,f.sehir].filter(Boolean).join(" ")].filter(x=>String(x||"").trim()).join("\n")}
+function pSync(){if(!window.__portalUpd)return;const rdy=window.__cloudReady&&window.__cloudReady();PORTAL.forEach(p=>{const c=customers.find(x=>x.id===p.cid);if(!c){if(rdy&&customers.length&&p.access!=="off")window.__portalUpd(p.id,{access:"off",want:null});return}
+  if(rdy&&p.ship===undefined){const d=pShipDef(c);if((c.fatura&&c.fatura.adres)&&d)window.__portalUpd(p.id,{ship:d})}const pr=pPrices(c);if(JSON.stringify(pr)!==JSON.stringify(p.prices||[])||p.name!==c.name)window.__portalUpd(p.id,{prices:pr,name:c.name})})}
 function pMerge(){
   if(!window.__cloudReady||!window.__cloudReady()){clearTimeout(pMerge.t);pMerge.t=setTimeout(pMerge,1500);return}
   let touched=null;const done=[];
@@ -1353,6 +1355,9 @@ function pAccEl(c){
     box.append(h("div",{class:"card"},
       h("div",{class:"line"},h("div",{},h("small",{},"E-posta"),h("b",{},p.email)),ac),
       h("div",{class:"line"},h("div",{},h("small",{},"Şifre"),pwS," ",eye),h("div",{class:"inl"},chg,del)),
+      (()=>{const ta=h("textarea",{style:"width:100%;min-height:80px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:4px",placeholder:"Ad soyad / firma\nTelefon\nAçık adres, ilçe / il"});ta.value=p.ship!=null?p.ship:pShipDef(c);
+        const sv=h("button",{class:"g sm",onclick:()=>{window.__portalUpd(p.id,{ship:ta.value.trim()});sv.textContent="✓ Kaydedildi";setTimeout(()=>sv.textContent="Kaydet",1500)}},"Kaydet");
+        return h("div",{class:"line",style:"display:block"},h("small",{},"Fotoğrafçının kendi kargo adresi (albüm formundaki «🏠 Kendi adresime gönder» düğmesi bunu yazar)"),ta,h("div",{style:"text-align:right;margin-top:6px"},sv))})(),
       h("div",{class:"line"},h("div",{style:"min-width:0"},h("small",{},"Giriş adresi"),h("span",{style:"word-break:break-all"},PURL)),h("button",{class:"g sm",onclick:()=>pCopy(info,"Giriş bilgileri kopyalandı. WhatsApp'tan fotoğrafçıya yapıştırabilirsiniz.")},"Bilgileri kopyala")),
       h("div",{class:"mut",style:"font-size:13px;margin-top:6px"},p.access==="full"?"Tam denetim: sipariş ekler (fiyatlar sizin listenizden), albüm gönderir, ödeme bildirir (siz onaylayınca işlenir).":p.access==="part"?"Kısmi denetim: sipariş ekler ve albüm gönderir; ödeme bildiremez.":p.access==="ro"?"Sadece görüntüleme: kendi carisini görür, hiçbir şey ekleyemez veya silemez.":"Giriş kapalı: fotoğrafçı hiçbir şey göremez."),
       h("div",{class:"inl"},pSafeEl(),PSAFE&&!PSAFE.ok?tst:null)));
