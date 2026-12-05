@@ -217,7 +217,7 @@ function albumDlg(){
   const ad=h("textarea",{placeholder:"Alıcının adı soyadı\nTelefonu\nAçık adres, ilçe / il",maxlength:"400",style:"min-height:110px"});
   const fa=(C&&C.fatura)||{};
   const fromInv=[fa.faturalanan||(C&&C.name)||"",fa.tel||(C&&C.phone)||"",[fa.adres,fa.sehir].filter(Boolean).join(" ")].map(x=>String(x||"").trim()).filter(Boolean);
-  const own=String(P.ship||"").trim()||((fa.adres||"").trim()?fromInv.join("\n"):"");
+  const own=(fa.adres||"").trim()?fromInv.join("\n"):"";
   const ownBtn=h("button",{class:"g sm",style:"margin-top:8px",onclick:()=>{if(!own){alert("Kayıtlı bir adresiniz yok. Adresinizi kaydetmesi için Atlas Albüm ile iletişime geçin; şimdilik adresi kutuya yazabilirsiniz.");return}ad.value=own;ad.focus()}},"🏠 Kendi adresime gönder");
   // Kargo metninden alıcı adını (ilk satır) ve telefonu ayıklar
   const parse=t=>{const ph=(t.match(/(\+?90[\s-]?)?\(?0?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}/)||[""])[0].trim();
