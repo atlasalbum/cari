@@ -1275,6 +1275,7 @@ render();
 bkInit();
 </script>
 <script type="module">
+const ADMIN_EMAIL="cagatay.cayli@gmail.com";
 const CFG={apiKey:"AIzaSyD3x9JFib-ml_BL4Dd_ni5wESro5id7BMs",authDomain:"atlas-cari-43e86.firebaseapp.com",projectId:"atlas-cari-43e86",storageBucket:"atlas-cari-43e86.firebasestorage.app",messagingSenderId:"902748723167",appId:"1:902748723167:web:65100d6af9df2b048f166a"};
 const BASE="https://www.gstatic.com/firebasejs/13.4.0/";
 const K="atlasCari.v1",IDS=K+".cloudIds";
@@ -1501,6 +1502,7 @@ async function main(){
   window.addEventListener("offline",()=>status(lastSnap));
   Au.onAuthStateChanged(auth,u=>{
     stop();
+    if(u&&String(u.email||"").toLowerCase()!==ADMIN_EMAIL){const r=document.getElementById("app");if(r)r.textContent="";document.body.style.visibility="hidden";location.replace("portal.html");return}
     bar.style.display=u?"flex":"none";
     if(u){hideLogin();start()}
     else{ready=false;setChip("☁ Giriş gerekli",true);showLogin()}

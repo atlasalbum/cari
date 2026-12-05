@@ -119,6 +119,7 @@ function render(){
 Au.onAuthStateChanged(auth,async u=>{
   stop();P=null;C=null;R=[];
   if(!u){login();return}
+  if(String(u.email||"").toLowerCase()==="cagatay.cayli@gmail.com"){location.replace("./");return}
   show(h("p",{class:"hint",style:"text-align:center;margin-top:40px"},"Yükleniyor…"));
   let d;try{d=await F.getDoc(F.doc(db,"portal",u.uid))}catch(e){note("Bu hesap için cari girişi tanımlı değil.");return}
   if(!d.exists()){note("Bu hesap için cari girişi tanımlı değil.");return}
