@@ -176,7 +176,7 @@ async function probe(url,total){try{const r=await fetch(url,{method:"PUT",header
 /* --- Yükleme kuyruğu: albümler sırayla, her albümün sayfaları 3'er 3'er paralel yüklenir --- */
 async function runJob(j){
   j.state="up";j.err="";tray();
-  if(!j.srv){const r=await api({a:"init",item:j.item,cover:j.cover,cdate:j.cdate,rname:j.rname,rphone:j.rphone,addr:j.addr,files:j.files.map(f=>({name:f.name,size:f.size,type:f.type||""}))});
+  if(!j.srv){const r=await api({a:"init",item:j.item,cover:j.cover,cdate:j.cdate,rname:j.rname,rphone:j.rphone,addr:j.addr,spay:j.spay,files:j.files.map(f=>({name:f.name,size:f.size,type:f.type||""}))});
     j.srv={id:r.id,ups:r.up,mode:(await probe(r.up[0],j.files[0].size))?"d":"p"}}
   const sent=j.files.map(f=>f.done?f.size:0);
   const upd=()=>{j.prog=sent.reduce((a,b)=>a+b,0)/j.total;tray()};
@@ -218,6 +218,8 @@ function albumDlg(){
   const rn=h("input",{placeholder:"Alıcının adı soyadı",maxlength:"80",value:mem.rname||""});
   const rp=h("input",{placeholder:"Alıcının telefonu",type:"tel",maxlength:"25",value:mem.rphone||""});
   const ad=h("textarea",{placeholder:"Açık adres, ilçe / il",maxlength:"400"});ad.value=mem.addr||"";
+  let spay=mem.spay||"";const sa=h("button",{class:"g",style:"flex:1"},"Alıcı ödemeli"),sg=h("button",{class:"g",style:"flex:1"},"Gönderici ödemeli");
+  const sDraw=()=>{sa.className=spay==="alici"?"":"g";sg.className=spay==="gonderici"?"":"g"};sa.onclick=()=>{spay="alici";sDraw()};sg.onclick=()=>{spay="gonderici";sDraw()};sDraw();
   const files=[];const fl=h("div",{class:"fl"}),cnt=h("div",{class:"hint"}),msg=h("p",{class:"msg",style:"margin-top:10px"});
   const fin=h("input",{type:"file",multiple:"",style:"display:none"});
   const draw=()=>{fl.textContent="";files.forEach((f,i)=>fl.append(h("div",{class:"fi"},h("span",{},(i+1)+". "+f.name),h("small",{},mb(f.size)+" ",h("a",{href:"#",onclick:e=>{e.preventDefault();files.splice(i,1);draw()}},"kaldır")))));
@@ -244,9 +246,10 @@ function albumDlg(){
     if(rn.value.trim().length<3){msg.textContent="Alıcının adını soyadını yazın.";return}
     if(rp.value.replace(/\D/g,"").length<10){msg.textContent="Alıcının telefonunu yazın.";return}
     if(ad.value.trim().length<10){msg.textContent="Adresi yazın.";return}
+    if(!spay){msg.textContent="Kargo ücretini kimin ödeyeceğini seçin.";return}
     if(!files.length){msg.textContent="Sayfaları ekleyin.";return}
-    try{localStorage.setItem(key,JSON.stringify({item:sz.value,rname:rn.value.trim(),rphone:rp.value.trim(),addr:ad.value.trim()}))}catch(e){}
-    JOBS.push({item:sz.value,cover:kp.value.trim(),cdate:kd.value.trim(),rname:rn.value.trim(),rphone:rp.value.trim(),addr:ad.value.trim(),files:files.slice(),total:files.reduce((s,f)=>s+f.size,0),state:"wait",prog:0});
+    try{localStorage.setItem(key,JSON.stringify({item:sz.value,rname:rn.value.trim(),rphone:rp.value.trim(),addr:ad.value.trim(),spay}))}catch(e){}
+    JOBS.push({item:sz.value,cover:kp.value.trim(),cdate:kd.value.trim(),rname:rn.value.trim(),rphone:rp.value.trim(),addr:ad.value.trim(),spay,files:files.slice(),total:files.reduce((s,f)=>s+f.size,0),state:"wait",prog:0});
     o.remove();tray();runQueue();
   }},"Albümü gönder");
   const close=()=>o.remove();
@@ -254,7 +257,7 @@ function albumDlg(){
     h("div",{style:"display:flex;justify-content:space-between;align-items:center"},h("b",{style:"font-size:20px"},"📸 Albüm gönder"),h("button",{class:"g sm",onclick:close},"Kapat")),
     h("label",{},"Ebat"),sz,
     h("label",{},"Kapak ismi"),kp,h("label",{},"Kapak tarihi"),kd,
-    h("label",{},"Kargo bilgileri"),rn,h("div",{style:"height:8px"}),rp,h("div",{style:"height:8px"}),ad,h("div",{class:"hint"},"Kargo bilgileri bir sonraki albüm için hatırlanır."),
+    h("label",{},"Kargo bilgileri"),rn,h("div",{style:"height:8px"}),rp,h("div",{style:"height:8px"}),ad,h("div",{class:"inl",style:"margin-top:8px"},sa,sg),h("div",{class:"hint"},"Kargo bilgileri bir sonraki albüm için hatırlanır."),
     h("label",{},"Sayfalar (fotoğraflar)"),dz,dirBtn,fin,dirIn,cnt,fl,msg,send,
     h("div",{class:"hint",style:"text-align:center"},"Gönder'e bastıktan sonra yükleme arka planda sürer; hemen bir sonraki albümü ekleyebilirsiniz. Yüklemeler bitene kadar sayfayı kapatmayın.")));
   document.body.append(o);draw()
