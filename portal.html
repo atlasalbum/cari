@@ -216,7 +216,7 @@ function albumDlg(){
   const kp=h("input",{placeholder:"Örn. Ayşe & Mehmet 12.06.2026",maxlength:"60"});
   const ad=h("textarea",{placeholder:"Alıcının adı soyadı\nTelefonu\nAçık adres, ilçe / il",maxlength:"400",style:"min-height:110px"});
   const own=String(P.ship||"").trim();
-  const ownBtn=own?h("button",{class:"g sm",style:"margin-top:8px",onclick:()=>{ad.value=own;ad.focus()}},"🏠 Kendi adresime gönder"):null;
+  const ownBtn=h("button",{class:"g sm",style:"margin-top:8px",onclick:()=>{if(!own){alert("Kayıtlı bir adresiniz yok. Adresinizi kaydetmesi için Atlas Albüm ile iletişime geçin; şimdilik adresi kutuya yazabilirsiniz.");return}ad.value=own;ad.focus()}},"🏠 Kendi adresime gönder");
   // Kargo metninden alıcı adını (ilk satır) ve telefonu ayıklar
   const parse=t=>{const ph=(t.match(/(\+?90[\s-]?)?\(?0?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}/)||[""])[0].trim();
     const lines=t.split(/\n/).map(x=>x.trim()).filter(Boolean);const nm=(lines.find(x=>x.replace(/\D/g,"").length<7)||"").replace(ph,"").replace(/[,;:\-–]+$/,"").trim();return{nm,ph}};
