@@ -239,8 +239,9 @@ function albumDlg(){
   const dropped=async dt=>{const its=[...(dt.items||[])].filter(i=>i.kind==="file");
     if(its.length&&its[0].webkitGetAsEntry){cnt.textContent="Klasör okunuyor…";const ents=its.map(i=>i.webkitGetAsEntry());add((await Promise.all(ents.map(readEntry))).flat())}
     else add(dt.files)};
-  const dz=h("div",{class:"drop",onclick:()=>fin.click()},h("div",{style:"font-size:28px"},"⬆"),h("b",{},"Sayfaları veya klasörü buraya sürükleyin"),h("div",{},"veya tıklayıp dosya seçin"));
-  const dirBtn=h("button",{class:"g sm",style:"margin-top:8px",onclick:()=>dirIn.click()},"📁 Klasör seç");
+  const pickBtn=(t,inp)=>h("button",{style:"min-width:150px",onclick:e=>{e.stopPropagation();inp.click()}},t);
+  const dz=h("div",{class:"drop"},h("div",{style:"font-size:28px"},"⬆"),h("b",{},"Sayfaları veya klasörü buraya sürükleyin"),h("div",{style:"margin:4px 0 12px"},"ya da seçin:"),
+    h("div",{class:"inl",style:"justify-content:center"},pickBtn("📁 Klasör seç",dirIn),pickBtn("🖼 Fotoğraf seç",fin)));
   dz.ondragover=e=>{e.preventDefault();dz.classList.add("on")};dz.ondragleave=()=>dz.classList.remove("on");dz.ondrop=e=>{e.preventDefault();dz.classList.remove("on");dropped(e.dataTransfer)};
   const send=h("button",{class:"bigbtn",onclick:()=>{
     msg.textContent="";
@@ -260,7 +261,7 @@ function albumDlg(){
     h("label",{},"Ebat"),sz,
     h("label",{},"Kapak bilgisi (isim ve tarih)"),kp,
     h("label",{},"Kargo bilgileri"),h("div",{class:"hint",style:"margin:0 0 6px"},"Alıcının adını soyadını ve telefonunu mutlaka ekleyin, ardından açık adresi yazın."),ad,ownBtn,
-    h("label",{},"Sayfalar (fotoğraflar)"),dz,dirBtn,fin,dirIn,cnt,fl,msg,send,
+    h("label",{},"Sayfalar (fotoğraflar)"),dz,fin,dirIn,cnt,fl,msg,send,
     h("div",{class:"hint",style:"text-align:center"},"Gönder'e bastıktan sonra yükleme arka planda sürer; hemen bir sonraki albümü ekleyebilirsiniz. Yüklemeler bitene kadar sayfayı kapatmayın.")));
   document.body.append(o);draw()
 }
