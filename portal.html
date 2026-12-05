@@ -211,8 +211,8 @@ function tray(){
 
 function albumDlg(){
   const PR=(P.prices||[]).map(x=>Array.isArray(x)?{n:x[0],p:x[1]}:x).filter(x=>/set|tek/i.test(x.n));
-  const key="atlasPortal.ship."+auth.currentUser.uid;let mem={};try{mem=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
-  const sz=h("select",{},h("option",{value:""},"Ebat seçin"),...PR.map(({n,p})=>h("option",{value:n},n+" — "+fmt(p))));if(mem.item)sz.value=mem.item;
+  try{localStorage.removeItem("atlasPortal.ship."+auth.currentUser.uid)}catch(e){}
+  const sz=h("select",{},h("option",{value:""},"Ebat seçin"),...PR.map(({n,p})=>h("option",{value:n},n+" — "+fmt(p))));
   const kp=h("input",{placeholder:"Örn. Ayşe & Mehmet 12.06.2026",maxlength:"60"});
   const ad=h("textarea",{placeholder:"Alıcının adı soyadı\nTelefonu\nAçık adres, ilçe / il",maxlength:"400",style:"min-height:110px"});
   const fa=(C&&C.fatura)||{};
@@ -251,7 +251,6 @@ function albumDlg(){
     if(pz.ph.replace(/\D/g,"").length<10){msg.textContent="Kargo bilgilerine alıcının telefon numarasını da yazın.";return}
     if(ad.value.trim().length<20){msg.textContent="Kargo bilgilerine açık adresi de yazın.";return}
     if(!files.length){msg.textContent="Sayfaları ekleyin.";return}
-    try{localStorage.setItem(key,JSON.stringify({item:sz.value}))}catch(e){}
     JOBS.push({item:sz.value,cover:kp.value.trim(),cdate:"",rname:pz.nm,rphone:pz.ph,addr:ad.value.trim(),files:files.slice(),total:files.reduce((s,f)=>s+f.size,0),state:"wait",prog:0});
     o.remove();tray();runQueue();
   }},"Albümü gönder");
