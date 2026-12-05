@@ -185,10 +185,23 @@ function albumDlg(){
   let busy=false,job=null;
   const draw=()=>{fl.textContent="";files.forEach((f,i)=>{f.row=h("div",{class:"fi"+(f.done?" ok":"")},h("span",{},(i+1)+". "+f.name),f.info=h("small",{},mb(f.size)+" ",busy?null:h("a",{href:"#",onclick:e=>{e.preventDefault();files.splice(i,1);draw()}},"kaldır")),h("div",{class:"pb"},f.bar=h("i",{style:"width:"+(f.done?100:0)+"%"})));fl.append(f.row)});
     const n=files.length,t=files.reduce((s,f)=>s+f.size,0);cnt.textContent=n?n+" sayfa · toplam "+mb(t)+(n<5?" · genelde en az 5 sayfa olur":n>15?" · genelde en fazla 15 sayfa olur":""):"Henüz dosya seçilmedi. (Genelde 5–15 sayfa, boyut sınırı yok)"};
-  const add=list=>{if(busy)return;[...list].forEach(f=>{if(f.size>0&&!files.some(x=>x.name===f.name&&x.size===f.size))files.push(f)});files.sort((a,b)=>a.name.localeCompare(b.name,"tr",{numeric:true}));if(files.length>60)files.length=60;draw()};
+  const skip=n=>/^\.|^(thumbs\.db|desktop\.ini)$/i.test(n);
+  const add=list=>{if(busy)return;[...list].forEach(f=>{if(f.size>0&&!skip(f.name)&&!files.some(x=>x.name===f.name&&x.size===f.size))files.push(f)});files.sort((a,b)=>a.name.localeCompare(b.name,"tr",{numeric:true}));if(files.length>60)files.length=60;draw()};
   fin.onchange=()=>{add(fin.files);fin.value=""};
-  const dz=h("div",{class:"drop",onclick:()=>{if(!busy)fin.click()}},h("div",{style:"font-size:28px"},"⬆"),h("b",{},"Sayfaları buraya sürükleyin"),h("div",{},"veya tıklayıp seçin"));
-  dz.ondragover=e=>{e.preventDefault();dz.classList.add("on")};dz.ondragleave=()=>dz.classList.remove("on");dz.ondrop=e=>{e.preventDefault();dz.classList.remove("on");add(e.dataTransfer.files)};
+  const dirIn=h("input",{type:"file",multiple:"",webkitdirectory:"",directory:"",style:"display:none"});
+  dirIn.onchange=()=>{add(dirIn.files);dirIn.value=""};
+  // Sürüklenen klasörlerin içindeki tüm dosyaları (alt klasörler dahil) okur
+  const readEntry=en=>new Promise(res=>{
+    if(!en)return res([]);
+    if(en.isFile)return en.file(f=>res([f]),()=>res([]));
+    if(en.isDirectory){const rd=en.createReader(),all=[];const next=()=>rd.readEntries(async ents=>{if(!ents.length){const sub=await Promise.all(all.map(readEntry));return res(sub.flat())}all.push(...ents);next()},()=>res([]));return next()}
+    res([])});
+  const dropped=async dt=>{const its=[...(dt.items||[])].filter(i=>i.kind==="file");
+    if(its.length&&its[0].webkitGetAsEntry){cnt.textContent="Klasör okunuyor…";const ents=its.map(i=>i.webkitGetAsEntry());const fs=(await Promise.all(ents.map(readEntry))).flat();add(fs)}
+    else add(dt.files)};
+  const dz=h("div",{class:"drop",onclick:()=>{if(!busy)fin.click()}},h("div",{style:"font-size:28px"},"⬆"),h("b",{},"Sayfaları veya klasörü buraya sürükleyin"),h("div",{},"veya tıklayıp dosya seçin"));
+  const dirBtn=h("button",{class:"g sm",style:"margin-top:8px",onclick:()=>{if(!busy)dirIn.click()}},"📁 Klasör seç");
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add("on")};dz.ondragleave=()=>dz.classList.remove("on");dz.ondrop=e=>{e.preventDefault();dz.classList.remove("on");dropped(e.dataTransfer)};
   const lock=v=>{busy=v;SENDING=v;[sz,kp,ad].forEach(x=>x.disabled=v);dz.style.pointerEvents=v?"none":"";dz.style.opacity=v?.6:1};
   const send=h("button",{class:"bigbtn",onclick:async()=>{
     msg.textContent="";
@@ -219,7 +232,7 @@ function albumDlg(){
   const o=h("div",{class:"mdl",onclick:e=>{if(e.target===o)close()}},h("div",{class:"card"},
     h("div",{style:"display:flex;justify-content:space-between;align-items:center"},h("b",{style:"font-size:20px"},"📸 Albüm gönder"),h("button",{class:"g sm",onclick:close},"Kapat")),
     h("label",{},"Ebat"),sz,h("label",{},"Kapak ismi"),kp,h("label",{},"Kargo adresi"),ad,h("div",{class:"hint"},"Adres bu cihazda bir sonraki sipariş için hatırlanır."),
-    h("label",{},"Sayfalar (fotoğraflar)"),dz,fin,cnt,fl,msg,send,
+    h("label",{},"Sayfalar (fotoğraflar)"),dz,dirBtn,fin,dirIn,cnt,fl,msg,send,
     h("div",{class:"hint",style:"text-align:center"},"Yükleme bitene kadar sayfayı kapatmayın. Bağlantı koparsa kaldığı yerden devam eder.")));
   document.body.append(o);draw()
 }
