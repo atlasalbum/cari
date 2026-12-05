@@ -43,6 +43,18 @@ button:disabled{opacity:.6;cursor:default}
 .center{max-width:400px;margin:40px auto}
 .center input,.center button{width:100%;margin-bottom:10px}
 .msg{color:var(--bad);min-height:18px;font-size:14px;margin:0 0 8px}
+.mdl{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:24px 12px;overflow:auto}
+.mdl .card{width:min(640px,100%);padding:20px}
+.mdl label{display:block;font-size:13px;color:var(--mut);margin:14px 0 4px;font-weight:600}
+.mdl input,.mdl select,.mdl textarea{width:100%}
+textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:78px;resize:vertical}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mut);cursor:pointer;background:var(--alt)}
+.drop.on{border-color:var(--acc);color:var(--acc)}
+.fl{margin-top:10px;max-height:300px;overflow:auto}
+.fi{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.fi small{color:var(--mut)}.fi .pb{grid-column:1/-1;height:5px;border-radius:9px;background:var(--line);overflow:hidden}.fi .pb i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.fi.ok .pb i{background:var(--ok)}
+.bigbtn{width:100%;margin-top:16px;min-height:48px;font-size:17px}
 </style></head><body><div id="app"><p class="hint" style="text-align:center;margin-top:40px">Yükleniyor…</p></div>
 <script type="module">
 const LOGO="data:image/png;base64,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";
@@ -80,28 +92,29 @@ const tot=c=>{const o=(c.orders||[]).reduce((s,x)=>s+(+x.qty||0)*(+x.unit||0)-(+
 function render(){
   if(busy)return;
   if(!P){return}
-  if(P.access!=="ro"&&P.access!=="full"){note("Girişiniz Atlas Albüm tarafından kapatıldı.");return}
+  if(!["ro","part","full"].includes(P.access)){note("Girişiniz Atlas Albüm tarafından kapatıldı.");return}
   if(!C){show(h("div",{class:"top"},brand()),h("p",{class:"hint"},"Cari hesabınız yükleniyor…"));return}
-  const full=P.access==="full",t=tot(C);
+  const full=P.access==="full",part=P.access==="part",t=tot(C);
   const out=[h("div",{class:"top"},brand(),h("button",{class:"g sm",onclick:()=>{if(confirm("Çıkış yapılsın mı?"))Au.signOut(auth)}},"Çıkış"))];
   out.push(h("h1",{},C.name||P.name||""),h("div",{class:"hint",style:"margin:0 0 12px"},"Bu ekranda yalnızca kendi cari hesabınız görünür."),
     h("div",{class:"stats"},h("div",{class:"card stat"},h("small",{},"Toplam sipariş"),h("b",{},fmt(t.o))),h("div",{class:"card stat"},h("small",{},"Ödenen"),h("b",{class:"neg"},fmt(t.p))),h("div",{class:"card stat"},h("small",{},t.k<0?"Fazla ödeme":"Kalan borç"),h("b",{class:t.k>0?"pos":"neg"},fmt(Math.abs(t.k))))));
-  if(full){
+  if(full||part){
+    out.push(h("div",{class:"card",style:"margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"},h("div",{style:"flex:1;min-width:200px"},h("b",{style:"font-size:17px"},"📸 Albüm gönder"),h("div",{class:"hint",style:"margin-top:2px"},"Ebat, kapak ismi, kargo adresi ve sayfaları tek ekranda gönderin.")),h("button",{onclick:()=>albumDlg()},"Albüm gönder")));
     const PR=(P.prices||[]);
     const it=h("select",{},...PR.map(x=>Array.isArray(x)?{n:x[0],p:x[1]}:x).map(({n,p})=>h("option",{value:n},n+" — "+fmt(p)))),q=h("input",{type:"number",min:"1",max:"1000",value:"1",inputmode:"numeric",style:"flex:0 0 90px"}),nt=h("input",{placeholder:"Not (çift adı, teslim tarihi…)",maxlength:"200"});
     const ob=h("button",{onclick:async()=>{const qq=Math.max(1,Math.round(+q.value||0));if(!it.value)return;if(qq>1000){alert("Tek seferde en fazla 1000 adet girilebilir. Daha fazlası için Atlas Albüm ile görüşün.");return}if(!confirm(it.value+" × "+qq+" siparişi Atlas Albüm'e gönderilsin mi?"))return;ob.disabled=true;
       try{await F.addDoc(F.collection(db,"portalReq"),{cid:P.cid,uid:auth.currentUser.uid,kind:"order",date:today(),item:it.value,qty:qq,note:nt.value.trim().slice(0,200),at:Date.now()});nt.value="";q.value="1";alert("Siparişiniz Atlas Albüm'e iletildi.")}
       catch(e){alert("Gönderilemedi ("+(e&&e.code||e)+").")}finally{ob.disabled=false}}},"Sipariş ekle");
     out.push(h("h2",{},"Yeni sipariş"),h("div",{class:"card"},h("div",{class:"inl"},it,q,nt,ob),h("div",{class:"hint"},"Fiyatlar Atlas Albüm listesinden gelir. Kampanya ve indirimler Atlas Albüm tarafından işlenir.")));
-    const pa=h("input",{type:"number",min:"1",inputmode:"decimal",placeholder:"Tutar ₺"}),pt=h("select",{style:"flex:0 0 auto"},...["Havale","Nakit","Kredi kartı","Diğer"].map(x=>h("option",{},x))),pd=h("input",{type:"date",value:today(),style:"flex:0 0 auto"}),pn=h("input",{placeholder:"Not (ör. hangi bankadan gönderildi)",maxlength:"200"});
+    if(full){const pa=h("input",{type:"number",min:"1",inputmode:"decimal",placeholder:"Tutar ₺"}),pt=h("select",{style:"flex:0 0 auto"},...["Havale","Nakit","Kredi kartı","Diğer"].map(x=>h("option",{},x))),pd=h("input",{type:"date",value:today(),style:"flex:0 0 auto"}),pn=h("input",{placeholder:"Not (ör. hangi bankadan gönderildi)",maxlength:"200"});
     const pbt=h("button",{onclick:async()=>{const a=Math.round((+String(pa.value).replace(",","."))*100)/100;if(!(a>0)){alert("Tutar yazın.");return}if(a>=1000000){alert("Tutar çok yüksek görünüyor, kontrol edin.");return}if(!confirm(fmt(a)+" ödeme bildirimi gönderilsin mi?"))return;pbt.disabled=true;
       try{await F.addDoc(F.collection(db,"portalReq"),{cid:P.cid,uid:auth.currentUser.uid,kind:"pay",date:/^\d{4}-\d{2}-\d{2}$/.test(pd.value)?pd.value:today(),amount:a,type:pt.value,note:pn.value.trim().slice(0,200),at:Date.now()});pa.value="";pn.value="";alert("Ödeme bildiriminiz Atlas Albüm'e iletildi. Onaylandığında borcunuzdan düşer.")}
       catch(e){alert("Gönderilemedi ("+(e&&e.code||e)+").")}finally{pbt.disabled=false}}},"Bildir");
-    out.push(h("h2",{},"Ödeme bildir"),h("div",{class:"card"},h("div",{class:"inl"},pa,pt,pd,pn,pbt),h("div",{class:"hint"},"Bildirdiğiniz ödeme, Atlas Albüm onayladığında borcunuzdan düşer.")));
-    const W=R.filter(r=>(r.kind==="order"&&(!r.state||r.state==="bad"))||(r.kind==="pay"&&r.state!=="ok")).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);
-    if(W.length){const b=h("div",{class:"list"});W.forEach(r=>b.append(h("div",{class:"line"},h("div",{},h("b",{},r.kind==="order"?r.item+" × "+r.qty:fmt(r.amount)+" · "+r.type),
-      h("span",{class:"tag "+(r.state==="no"||r.state==="bad"?"no":"w")},r.state==="bad"?"işlenemedi, Atlas Albüm ile görüşün":r.kind==="order"?"iletildi, işleniyor":r.state==="no"?"reddedildi":"onay bekleniyor"),h("small",{},fmtD(r.date)+(r.note?" · "+r.note:""))))));out.push(h("h2",{},"Gönderdikleriniz"),b)}
-  }else out.push(h("div",{class:"lock"},"🔒 Bu hesap sadece görüntüleme içindir. Sipariş veya ödeme için Atlas Albüm ile iletişime geçin."));
+    out.push(h("h2",{},"Ödeme bildir"),h("div",{class:"card"},h("div",{class:"inl"},pa,pt,pd,pn,pbt),h("div",{class:"hint"},"Bildirdiğiniz ödeme, Atlas Albüm onayladığında borcunuzdan düşer.")))}
+    const W=R.filter(r=>((r.kind==="order"||r.kind==="album")&&(!r.state||r.state==="bad"))||(r.kind==="pay"&&r.state!=="ok")).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);
+    if(W.length){const b=h("div",{class:"list"});W.forEach(r=>b.append(h("div",{class:"line"},h("div",{},h("b",{},r.kind==="album"?"📸 "+r.item+" albüm":r.kind==="order"?r.item+" × "+r.qty:fmt(r.amount)+" · "+r.type),
+      h("span",{class:"tag "+(r.state==="no"||r.state==="bad"?"no":"w")},r.state==="bad"?"işlenemedi, Atlas Albüm ile görüşün":r.kind!=="pay"?"iletildi, işleniyor":r.state==="no"?"reddedildi":"onay bekleniyor"),h("small",{},fmtD(r.date)+(r.note?" · "+r.note:""))))));out.push(h("h2",{},"Gönderdikleriniz"),b)}
+  }else out.push(h("div",{class:"lock"},"🔒 Bu hesap sadece görüntüleme içindir. Sipariş için Atlas Albüm ile iletişime geçin."));
   const ol=h("div",{class:"list"}),os=[...(C.orders||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   if(!os.length)ol.append(h("div",{class:"empty"},"Sipariş yok."));
   os.forEach(o=>{const st=/^İndirim/.test(o.item)?null:(o.st||"r"),tes=Math.min(Math.max(+o.tes||0,0),+o.qty||0);
@@ -116,6 +129,101 @@ function render(){
   show(...out);scrollTo(0,y);
 }
 
+/* ===== Albüm gönderme ===== */
+const ALBUM_URL="https://script.google.com/macros/s/AKfycby1ZDAiBKAzbNxoW9zzqIz-GUVa2_kYm129VcxyMguXwwhnhyHdRPtdouDkyAVe17-RMw/exec";
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const mb=b=>b>1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.ceil(b/1024))+" KB";
+let SENDING=false;
+window.addEventListener("beforeunload",e=>{if(SENDING){e.preventDefault();e.returnValue=""}});
+async function api(o){
+  const t=await auth.currentUser.getIdToken();
+  let last;
+  for(let k=0;k<4;k++){
+    try{const r=await fetch(ALBUM_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...o,t})});
+      const j=await r.json();if(!j.ok)throw Object.assign(new Error(j.err||"Sunucu hatası"),{srv:1});return j}
+    catch(e){if(e.srv)throw e;last=e;await sleep(1500*(k+1))}
+  }
+  throw new Error("Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.")
+}
+const CH=8*1024*1024;
+// Doğrudan Drive'a (tarayıcı destekliyorsa) ya da Atlas sunucusu üzerinden parça parça yükler
+async function upFile(mode,id,i,url,file,onp){
+  const total=file.size;let off=0,fails=0;
+  const b64=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(blob)});
+  const status=async()=>{ // Drive'a kaç bayt ulaştığını sorar
+    if(mode==="d"){const r=await fetch(url,{method:"PUT",headers:{"Content-Range":"bytes */"+total}});if(r.ok)return total;const rg=r.headers.get("Range");return rg?+rg.split("-")[1]+1:0}
+    const j=await api({a:"stat",id,i});if(j.code===200||j.code===201)return total;return j.range?+String(j.range).split("-")[1]+1:0};
+  while(off<total){
+    const end=Math.min(off+CH,total);
+    try{
+      let code;
+      if(mode==="d"){const r=await fetch(url,{method:"PUT",headers:{"Content-Range":"bytes "+off+"-"+(end-1)+"/"+total},body:file.slice(off,end)});code=r.status}
+      else{const j=await api({a:"chunk",id,i,start:off,total,b64:await b64(file.slice(off,end))});code=j.code}
+      if(code===308||code===200||code===201){off=end;fails=0;onp(off/total);continue}
+      if(code>=400&&code<500&&code!==408&&code!==429)throw Object.assign(new Error("Yükleme reddedildi ("+code+")"),{fatal:1});
+      throw new Error("Geçici hata "+code)
+    }catch(e){
+      if(e.fatal||e.srv)throw e;
+      if(++fails>10)throw new Error("Bağlantı sürekli kopuyor. İnternetinizi kontrol edip «Tekrar dene»ye basın.");
+      onp(off/total,"Bağlantı koptu, tekrar deneniyor…");
+      await sleep(Math.min(30000,1500*2**Math.min(fails,5)));
+      try{off=await status();onp(off/total)}catch(x){}
+    }
+  }
+}
+async function probe(url,total){try{const r=await fetch(url,{method:"PUT",headers:{"Content-Range":"bytes */"+total}});return r.status===308||r.ok}catch(e){return false}}
+
+function albumDlg(){
+  if(ALBUM_URL.indexOf("http")!==0){alert("Albüm gönderme henüz hazır değil.");return}
+  const PR=(P.prices||[]).map(x=>Array.isArray(x)?{n:x[0],p:x[1]}:x).filter(x=>/set|tek/i.test(x.n));
+  const sz=h("select",{},h("option",{value:""},"Ebat seçin"),...PR.map(({n,p})=>h("option",{value:n},n+" — "+fmt(p))));
+  const kp=h("input",{placeholder:"Örn. Ayşe & Mehmet",maxlength:"60"});
+  const ad=h("textarea",{placeholder:"Ad soyad, telefon, açık adres, ilçe / il",maxlength:"400"});
+  try{ad.value=localStorage.getItem("atlasPortal.addr."+auth.currentUser.uid)||""}catch(e){}
+  const files=[];const fl=h("div",{class:"fl"}),cnt=h("div",{class:"hint"}),msg=h("p",{class:"msg",style:"margin-top:10px"});
+  const fin=h("input",{type:"file",multiple:"",style:"display:none"});
+  let busy=false,job=null;
+  const draw=()=>{fl.textContent="";files.forEach((f,i)=>{f.row=h("div",{class:"fi"+(f.done?" ok":"")},h("span",{},(i+1)+". "+f.name),f.info=h("small",{},mb(f.size)+" ",busy?null:h("a",{href:"#",onclick:e=>{e.preventDefault();files.splice(i,1);draw()}},"kaldır")),h("div",{class:"pb"},f.bar=h("i",{style:"width:"+(f.done?100:0)+"%"})));fl.append(f.row)});
+    const n=files.length,t=files.reduce((s,f)=>s+f.size,0);cnt.textContent=n?n+" sayfa · toplam "+mb(t)+(n<5?" · genelde en az 5 sayfa olur":n>15?" · genelde en fazla 15 sayfa olur":""):"Henüz dosya seçilmedi. (Genelde 5–15 sayfa, boyut sınırı yok)"};
+  const add=list=>{if(busy)return;[...list].forEach(f=>{if(f.size>0&&!files.some(x=>x.name===f.name&&x.size===f.size))files.push(f)});files.sort((a,b)=>a.name.localeCompare(b.name,"tr",{numeric:true}));if(files.length>60)files.length=60;draw()};
+  fin.onchange=()=>{add(fin.files);fin.value=""};
+  const dz=h("div",{class:"drop",onclick:()=>{if(!busy)fin.click()}},h("div",{style:"font-size:28px"},"⬆"),h("b",{},"Sayfaları buraya sürükleyin"),h("div",{},"veya tıklayıp seçin"));
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add("on")};dz.ondragleave=()=>dz.classList.remove("on");dz.ondrop=e=>{e.preventDefault();dz.classList.remove("on");add(e.dataTransfer.files)};
+  const lock=v=>{busy=v;SENDING=v;[sz,kp,ad].forEach(x=>x.disabled=v);dz.style.pointerEvents=v?"none":"";dz.style.opacity=v?.6:1};
+  const send=h("button",{class:"bigbtn",onclick:async()=>{
+    msg.textContent="";
+    if(!job){
+      if(!sz.value){msg.textContent="Ebat seçin.";return}if(!kp.value.trim()){msg.textContent="Kapak ismini yazın.";return}
+      if(ad.value.trim().length<10){msg.textContent="Kargo adresini yazın.";return}if(!files.length){msg.textContent="Sayfaları ekleyin.";return}
+      if(!confirm(sz.value+" · Kapak: "+kp.value.trim()+" · "+files.length+" sayfa\n\nAlbüm Atlas Albüm'e gönderilsin mi?"))return;
+    }
+    lock(true);draw();send.disabled=true;
+    try{
+      try{localStorage.setItem("atlasPortal.addr."+auth.currentUser.uid,ad.value.trim())}catch(e){}
+      if(!job){send.textContent="Hazırlanıyor…";
+        const j=await api({a:"init",item:sz.value,cover:kp.value.trim(),addr:ad.value.trim(),files:files.map(f=>({name:f.name,size:f.size,type:f.type||""}))});
+        job={id:j.id,ups:j.up,mode:(await probe(j.up[0],files[0].size))?"d":"p"}}
+      for(let i=0;i<files.length;i++){const f=files[i];if(f.done)continue;
+        send.textContent="Yükleniyor… "+(i+1)+" / "+files.length;
+        await upFile(job.mode,job.id,i,job.ups[i],f,(r,warn)=>{f.bar.style.width=Math.round(r*100)+"%";f.info.textContent=warn||(Math.round(r*100)+"% · "+mb(f.size))});
+        f.done=true;f.row.classList.add("ok");f.info.textContent="✓ "+mb(f.size)}
+      send.textContent="Tamamlanıyor…";
+      await api({a:"done",id:job.id});
+      SENDING=false;o.remove();alert("Albümünüz Atlas Albüm'e gönderildi. Teşekkürler!")
+    }catch(e){
+      busy=false;SENDING=false;msg.textContent=(e&&e.message||String(e))+(job?" Yüklenen sayfalar kayboldu sanmayın; «Tekrar dene» kaldığı yerden devam eder.":"");
+      send.disabled=false;send.textContent=job?"Tekrar dene":"Albümü gönder";if(!job)lock(false)
+    }
+  }},"Albümü gönder");
+  const close=()=>{if(SENDING){alert("Yükleme sürüyor. Bitene kadar bu pencereyi kapatmayın.");return}if(job&&!confirm("Albüm gönderimi tamamlanmadı. Kapatırsanız baştan göndermeniz gerekir. Kapatılsın mı?"))return;o.remove()};
+  const o=h("div",{class:"mdl",onclick:e=>{if(e.target===o)close()}},h("div",{class:"card"},
+    h("div",{style:"display:flex;justify-content:space-between;align-items:center"},h("b",{style:"font-size:20px"},"📸 Albüm gönder"),h("button",{class:"g sm",onclick:close},"Kapat")),
+    h("label",{},"Ebat"),sz,h("label",{},"Kapak ismi"),kp,h("label",{},"Kargo adresi"),ad,h("div",{class:"hint"},"Adres bu cihazda bir sonraki sipariş için hatırlanır."),
+    h("label",{},"Sayfalar (fotoğraflar)"),dz,fin,cnt,fl,msg,send,
+    h("div",{class:"hint",style:"text-align:center"},"Yükleme bitene kadar sayfayı kapatmayın. Bağlantı koparsa kaldığı yerden devam eder.")));
+  document.body.append(o);draw()
+}
+
 Au.onAuthStateChanged(auth,async u=>{
   stop();P=null;C=null;R=[];
   if(!u){login();return}
@@ -125,12 +233,12 @@ Au.onAuthStateChanged(auth,async u=>{
   if(!d.exists()){note("Bu hesap için cari girişi tanımlı değil.");return}
   uns.push(F.onSnapshot(F.doc(db,"portal",u.uid),s=>{
     const old=P;P=s.exists()?s.data():{access:"off"};
-    if(!old||old.access!==P.access){stop2();if(P.access==="ro"||P.access==="full")listen(u)}
+    if(!old||old.access!==P.access){stop2();if(["ro","part","full"].includes(P.access))listen(u)}
     render()},()=>note("Girişiniz Atlas Albüm tarafından kapatıldı.")));
 });
 const stop2=()=>{uns2.forEach(f=>{try{f()}catch(e){}});uns2=[];C=null;R=[]};
 function listen(u){
   uns2.push(F.onSnapshot(F.doc(db,"customers",P.cid),s=>{try{C=s.exists()?JSON.parse(s.data().j):{name:P.name,orders:[],payments:[]}}catch(e){C={name:P.name,orders:[],payments:[]}}render()},e=>{if(e&&e.code==="permission-denied")note("Girişiniz Atlas Albüm tarafından kapatıldı.");else console.warn(e)}));
-  if(P.access==="full")uns2.push(F.onSnapshot(F.query(F.collection(db,"portalReq"),F.where("uid","==",u.uid)),s=>{R=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>console.warn("req",e&&e.code)));
+  if(P.access==="full"||P.access==="part")uns2.push(F.onSnapshot(F.query(F.collection(db,"portalReq"),F.where("uid","==",u.uid)),s=>{R=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>console.warn("req",e&&e.code)));
 }
 </script></body></html>
