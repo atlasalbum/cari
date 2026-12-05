@@ -133,107 +133,130 @@ function render(){
 const ALBUM_URL="https://script.google.com/macros/s/AKfycby1ZDAiBKAzbNxoW9zzqIz-GUVa2_kYm129VcxyMguXwwhnhyHdRPtdouDkyAVe17-RMw/exec";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const mb=b=>b>1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.ceil(b/1024))+" KB";
-let SENDING=false;
-window.addEventListener("beforeunload",e=>{if(SENDING){e.preventDefault();e.returnValue=""}});
+const JOBS=[];let RUNNING=false;
+const busyUp=()=>JOBS.some(j=>j.state==="wait"||j.state==="up");
+window.addEventListener("beforeunload",e=>{if(busyUp()){e.preventDefault();e.returnValue=""}});
 async function api(o){
   const t=await auth.currentUser.getIdToken();
-  let last;
   for(let k=0;k<4;k++){
     try{const r=await fetch(ALBUM_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...o,t})});
       const j=await r.json();if(!j.ok)throw Object.assign(new Error(j.err||"Sunucu hatası"),{srv:1});return j}
-    catch(e){if(e.srv)throw e;last=e;await sleep(1500*(k+1))}
+    catch(e){if(e.srv)throw e;await sleep(1500*(k+1))}
   }
-  throw new Error("Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.")
+  throw new Error("Bağlantı kurulamadı. İnternetinizi kontrol edin.")
 }
-const CH=8*1024*1024;
-// Doğrudan Drive'a (tarayıcı destekliyorsa) ya da Atlas sunucusu üzerinden parça parça yükler
+const CH=16*1024*1024; // parça boyutu (256 KB'nin katı)
 async function upFile(mode,id,i,url,file,onp){
   const total=file.size;let off=0,fails=0;
   const b64=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(blob)});
-  const status=async()=>{ // Drive'a kaç bayt ulaştığını sorar
-    if(mode==="d"){const r=await fetch(url,{method:"PUT",headers:{"Content-Range":"bytes */"+total}});if(r.ok)return total;const rg=r.headers.get("Range");return rg?+rg.split("-")[1]+1:0}
-    const j=await api({a:"stat",id,i});if(j.code===200||j.code===201)return total;return j.range?+String(j.range).split("-")[1]+1:0};
+  const status=async()=>{
+    if(mode==="d"){const r=await fetch(url,{method:"PUT",headers:{"Content-Range":"bytes */"+total}});if(r.ok)return total;const rg=r.headers.get("Range");return rg?+rg.split("-")[1]+1:off}
+    const j=await api({a:"stat",id,i});if(j.code===200||j.code===201)return total;return j.range?+String(j.range).split("-")[1]+1:off};
   while(off<total){
-    const end=Math.min(off+CH,total);
+    const step=mode==="d"?CH:8*1024*1024,end=Math.min(off+step,total);
     try{
       let code;
-      if(mode==="d"){const r=await fetch(url,{method:"PUT",headers:{"Content-Range":"bytes "+off+"-"+(end-1)+"/"+total},body:file.slice(off,end)});code=r.status}
+      if(mode==="d"){
+        code=await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("PUT",url);x.setRequestHeader("Content-Range","bytes "+off+"-"+(end-1)+"/"+total);
+          x.upload.onprogress=e=>onp(off+e.loaded);x.onload=()=>res(x.status);x.onerror=()=>rej(new Error("ağ"));x.ontimeout=()=>rej(new Error("zaman aşımı"));x.send(file.slice(off,end))})}
       else{const j=await api({a:"chunk",id,i,start:off,total,b64:await b64(file.slice(off,end))});code=j.code}
-      if(code===308||code===200||code===201){off=end;fails=0;onp(off/total);continue}
+      if(code===308||code===200||code===201){off=end;fails=0;onp(off);continue}
       if(code>=400&&code<500&&code!==408&&code!==429)throw Object.assign(new Error("Yükleme reddedildi ("+code+")"),{fatal:1});
       throw new Error("Geçici hata "+code)
     }catch(e){
       if(e.fatal||e.srv)throw e;
-      if(++fails>10)throw new Error("Bağlantı sürekli kopuyor. İnternetinizi kontrol edip «Tekrar dene»ye basın.");
-      onp(off/total,"Bağlantı koptu, tekrar deneniyor…");
-      await sleep(Math.min(30000,1500*2**Math.min(fails,5)));
-      try{off=await status();onp(off/total)}catch(x){}
+      if(++fails>12)throw new Error("Bağlantı sürekli kopuyor.");
+      onp(off);await sleep(Math.min(30000,1500*2**Math.min(fails,5)));
+      try{off=await status();onp(off)}catch(x){}
     }
   }
 }
 async function probe(url,total){try{const r=await fetch(url,{method:"PUT",headers:{"Content-Range":"bytes */"+total}});return r.status===308||r.ok}catch(e){return false}}
 
+/* --- Yükleme kuyruğu: albümler sırayla, her albümün sayfaları 3'er 3'er paralel yüklenir --- */
+async function runJob(j){
+  j.state="up";j.err="";tray();
+  if(!j.srv){const r=await api({a:"init",item:j.item,cover:j.cover,cdate:j.cdate,rname:j.rname,rphone:j.rphone,addr:j.addr,files:j.files.map(f=>({name:f.name,size:f.size,type:f.type||""}))});
+    j.srv={id:r.id,ups:r.up,mode:(await probe(r.up[0],j.files[0].size))?"d":"p"}}
+  const sent=j.files.map(f=>f.done?f.size:0);
+  const upd=()=>{j.prog=sent.reduce((a,b)=>a+b,0)/j.total;tray()};
+  let next=0;
+  const worker=async()=>{while(true){const i=next++;if(i>=j.files.length)return;const f=j.files[i];if(f.done)continue;
+    await upFile(j.srv.mode,j.srv.id,i,j.srv.ups[i],f,b=>{sent[i]=b;upd()});f.done=true;sent[i]=f.size;upd()}};
+  await Promise.all([worker(),worker(),worker()]);
+  await api({a:"done",id:j.srv.id});
+  j.state="done";j.prog=1;tray()
+}
+async function runQueue(){
+  if(RUNNING)return;RUNNING=true;
+  try{for(;;){const j=JOBS.find(x=>x.state==="wait");if(!j)break;
+    try{await runJob(j)}catch(e){j.state="err";j.err=e&&e.message||String(e);tray()}}}
+  finally{RUNNING=false}
+}
+let TRAY=null;
+function tray(){
+  if(!TRAY){TRAY=h("div",{style:"position:fixed;right:12px;bottom:12px;z-index:60;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:min(360px,calc(100vw - 24px))"});document.body.append(TRAY)}
+  TRAY.textContent="";
+  const vis=JOBS.filter(j=>!j.hidden);if(!vis.length)return;
+  const act=vis.filter(j=>j.state==="wait"||j.state==="up").length;
+  if(act)TRAY.append(h("div",{style:"font-size:12px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 10px"},act+" albüm yükleniyor · sayfayı kapatmayın"));
+  vis.slice(-12).forEach(j=>{
+    const pct=Math.round((j.prog||0)*100);
+    const col=j.state==="done"?"var(--ok)":j.state==="err"?"var(--bad)":"var(--acc)";
+    const txt=j.state==="done"?"✓ "+j.cover+" · bitti":j.state==="err"?"⚠ "+j.cover+" · tekrar dene":j.state==="wait"?"⏳ "+j.cover+" · sırada":"📸 "+j.cover+" · %"+pct;
+    const b=h("button",{class:"g sm",title:j.state==="err"?j.err:j.state==="done"?"Kapatmak için tıklayın":"",style:"border-color:"+col+";color:"+col+";background:linear-gradient(90deg,color-mix(in srgb,"+col+" 16%,var(--card)) "+pct+"%,var(--card) "+pct+"%);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left",
+      onclick:()=>{if(j.state==="done"){j.hidden=true;tray()}else if(j.state==="err"){if(confirm(j.cover+": "+j.err+"\n\nTekrar denensin mi?")){j.state="wait";tray();runQueue()}}}},txt);
+    TRAY.append(b)});
+}
+
 function albumDlg(){
-  if(ALBUM_URL.indexOf("http")!==0){alert("Albüm gönderme henüz hazır değil.");return}
   const PR=(P.prices||[]).map(x=>Array.isArray(x)?{n:x[0],p:x[1]}:x).filter(x=>/set|tek/i.test(x.n));
-  const sz=h("select",{},h("option",{value:""},"Ebat seçin"),...PR.map(({n,p})=>h("option",{value:n},n+" — "+fmt(p))));
+  const key="atlasPortal.ship."+auth.currentUser.uid;let mem={};try{mem=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
+  const sz=h("select",{},h("option",{value:""},"Ebat seçin"),...PR.map(({n,p})=>h("option",{value:n},n+" — "+fmt(p))));if(mem.item)sz.value=mem.item;
   const kp=h("input",{placeholder:"Örn. Ayşe & Mehmet",maxlength:"60"});
-  const ad=h("textarea",{placeholder:"Ad soyad, telefon, açık adres, ilçe / il",maxlength:"400"});
-  try{ad.value=localStorage.getItem("atlasPortal.addr."+auth.currentUser.uid)||""}catch(e){}
+  const kd=h("input",{placeholder:"Örn. 12.06.2026 (isteğe bağlı)",maxlength:"40"});
+  const rn=h("input",{placeholder:"Alıcının adı soyadı",maxlength:"80",value:mem.rname||""});
+  const rp=h("input",{placeholder:"Alıcının telefonu",type:"tel",maxlength:"25",value:mem.rphone||""});
+  const ad=h("textarea",{placeholder:"Açık adres, ilçe / il",maxlength:"400"});ad.value=mem.addr||"";
   const files=[];const fl=h("div",{class:"fl"}),cnt=h("div",{class:"hint"}),msg=h("p",{class:"msg",style:"margin-top:10px"});
   const fin=h("input",{type:"file",multiple:"",style:"display:none"});
-  let busy=false,job=null;
-  const draw=()=>{fl.textContent="";files.forEach((f,i)=>{f.row=h("div",{class:"fi"+(f.done?" ok":"")},h("span",{},(i+1)+". "+f.name),f.info=h("small",{},mb(f.size)+" ",busy?null:h("a",{href:"#",onclick:e=>{e.preventDefault();files.splice(i,1);draw()}},"kaldır")),h("div",{class:"pb"},f.bar=h("i",{style:"width:"+(f.done?100:0)+"%"})));fl.append(f.row)});
-    const n=files.length,t=files.reduce((s,f)=>s+f.size,0);cnt.textContent=n?n+" sayfa · toplam "+mb(t)+(n<5?" · genelde en az 5 sayfa olur":n>15?" · genelde en fazla 15 sayfa olur":""):"Henüz dosya seçilmedi. (Genelde 5–15 sayfa, boyut sınırı yok)"};
+  const draw=()=>{fl.textContent="";files.forEach((f,i)=>fl.append(h("div",{class:"fi"},h("span",{},(i+1)+". "+f.name),h("small",{},mb(f.size)+" ",h("a",{href:"#",onclick:e=>{e.preventDefault();files.splice(i,1);draw()}},"kaldır")))));
+    const n=files.length,t=files.reduce((s,f)=>s+f.size,0);cnt.textContent=n?n+" sayfa · toplam "+mb(t):"Henüz dosya seçilmedi."};
   const skip=n=>/^\.|^(thumbs\.db|desktop\.ini)$/i.test(n);
-  const add=list=>{if(busy)return;[...list].forEach(f=>{if(f.size>0&&!skip(f.name)&&!files.some(x=>x.name===f.name&&x.size===f.size))files.push(f)});files.sort((a,b)=>a.name.localeCompare(b.name,"tr",{numeric:true}));if(files.length>60)files.length=60;draw()};
+  const add=list=>{[...list].forEach(f=>{if(f.size>0&&!skip(f.name)&&!files.some(x=>x.name===f.name&&x.size===f.size))files.push(f)});files.sort((a,b)=>a.name.localeCompare(b.name,"tr",{numeric:true}));if(files.length>80)files.length=80;draw()};
   fin.onchange=()=>{add(fin.files);fin.value=""};
   const dirIn=h("input",{type:"file",multiple:"",webkitdirectory:"",directory:"",style:"display:none"});
   dirIn.onchange=()=>{add(dirIn.files);dirIn.value=""};
-  // Sürüklenen klasörlerin içindeki tüm dosyaları (alt klasörler dahil) okur
   const readEntry=en=>new Promise(res=>{
     if(!en)return res([]);
     if(en.isFile)return en.file(f=>res([f]),()=>res([]));
     if(en.isDirectory){const rd=en.createReader(),all=[];const next=()=>rd.readEntries(async ents=>{if(!ents.length){const sub=await Promise.all(all.map(readEntry));return res(sub.flat())}all.push(...ents);next()},()=>res([]));return next()}
     res([])});
   const dropped=async dt=>{const its=[...(dt.items||[])].filter(i=>i.kind==="file");
-    if(its.length&&its[0].webkitGetAsEntry){cnt.textContent="Klasör okunuyor…";const ents=its.map(i=>i.webkitGetAsEntry());const fs=(await Promise.all(ents.map(readEntry))).flat();add(fs)}
+    if(its.length&&its[0].webkitGetAsEntry){cnt.textContent="Klasör okunuyor…";const ents=its.map(i=>i.webkitGetAsEntry());add((await Promise.all(ents.map(readEntry))).flat())}
     else add(dt.files)};
-  const dz=h("div",{class:"drop",onclick:()=>{if(!busy)fin.click()}},h("div",{style:"font-size:28px"},"⬆"),h("b",{},"Sayfaları veya klasörü buraya sürükleyin"),h("div",{},"veya tıklayıp dosya seçin"));
-  const dirBtn=h("button",{class:"g sm",style:"margin-top:8px",onclick:()=>{if(!busy)dirIn.click()}},"📁 Klasör seç");
+  const dz=h("div",{class:"drop",onclick:()=>fin.click()},h("div",{style:"font-size:28px"},"⬆"),h("b",{},"Sayfaları veya klasörü buraya sürükleyin"),h("div",{},"veya tıklayıp dosya seçin"));
+  const dirBtn=h("button",{class:"g sm",style:"margin-top:8px",onclick:()=>dirIn.click()},"📁 Klasör seç");
   dz.ondragover=e=>{e.preventDefault();dz.classList.add("on")};dz.ondragleave=()=>dz.classList.remove("on");dz.ondrop=e=>{e.preventDefault();dz.classList.remove("on");dropped(e.dataTransfer)};
-  const lock=v=>{busy=v;SENDING=v;[sz,kp,ad].forEach(x=>x.disabled=v);dz.style.pointerEvents=v?"none":"";dz.style.opacity=v?.6:1};
-  const send=h("button",{class:"bigbtn",onclick:async()=>{
+  const send=h("button",{class:"bigbtn",onclick:()=>{
     msg.textContent="";
-    if(!job){
-      if(!sz.value){msg.textContent="Ebat seçin.";return}if(!kp.value.trim()){msg.textContent="Kapak ismini yazın.";return}
-      if(ad.value.trim().length<10){msg.textContent="Kargo adresini yazın.";return}if(!files.length){msg.textContent="Sayfaları ekleyin.";return}
-      if(!confirm(sz.value+" · Kapak: "+kp.value.trim()+" · "+files.length+" sayfa\n\nAlbüm Atlas Albüm'e gönderilsin mi?"))return;
-    }
-    lock(true);draw();send.disabled=true;
-    try{
-      try{localStorage.setItem("atlasPortal.addr."+auth.currentUser.uid,ad.value.trim())}catch(e){}
-      if(!job){send.textContent="Hazırlanıyor…";
-        const j=await api({a:"init",item:sz.value,cover:kp.value.trim(),addr:ad.value.trim(),files:files.map(f=>({name:f.name,size:f.size,type:f.type||""}))});
-        job={id:j.id,ups:j.up,mode:(await probe(j.up[0],files[0].size))?"d":"p"}}
-      for(let i=0;i<files.length;i++){const f=files[i];if(f.done)continue;
-        send.textContent="Yükleniyor… "+(i+1)+" / "+files.length;
-        await upFile(job.mode,job.id,i,job.ups[i],f,(r,warn)=>{f.bar.style.width=Math.round(r*100)+"%";f.info.textContent=warn||(Math.round(r*100)+"% · "+mb(f.size))});
-        f.done=true;f.row.classList.add("ok");f.info.textContent="✓ "+mb(f.size)}
-      send.textContent="Tamamlanıyor…";
-      await api({a:"done",id:job.id});
-      SENDING=false;o.remove();alert("Albümünüz Atlas Albüm'e gönderildi. Teşekkürler!")
-    }catch(e){
-      busy=false;SENDING=false;msg.textContent=(e&&e.message||String(e))+(job?" Yüklenen sayfalar kayboldu sanmayın; «Tekrar dene» kaldığı yerden devam eder.":"");
-      send.disabled=false;send.textContent=job?"Tekrar dene":"Albümü gönder";if(!job)lock(false)
-    }
+    if(!sz.value){msg.textContent="Ebat seçin.";return}if(!kp.value.trim()){msg.textContent="Kapak ismini yazın.";return}
+    if(rn.value.trim().length<3){msg.textContent="Alıcının adını soyadını yazın.";return}
+    if(rp.value.replace(/\D/g,"").length<10){msg.textContent="Alıcının telefonunu yazın.";return}
+    if(ad.value.trim().length<10){msg.textContent="Adresi yazın.";return}
+    if(!files.length){msg.textContent="Sayfaları ekleyin.";return}
+    try{localStorage.setItem(key,JSON.stringify({item:sz.value,rname:rn.value.trim(),rphone:rp.value.trim(),addr:ad.value.trim()}))}catch(e){}
+    JOBS.push({item:sz.value,cover:kp.value.trim(),cdate:kd.value.trim(),rname:rn.value.trim(),rphone:rp.value.trim(),addr:ad.value.trim(),files:files.slice(),total:files.reduce((s,f)=>s+f.size,0),state:"wait",prog:0});
+    o.remove();tray();runQueue();
   }},"Albümü gönder");
-  const close=()=>{if(SENDING){alert("Yükleme sürüyor. Bitene kadar bu pencereyi kapatmayın.");return}if(job&&!confirm("Albüm gönderimi tamamlanmadı. Kapatırsanız baştan göndermeniz gerekir. Kapatılsın mı?"))return;o.remove()};
+  const close=()=>o.remove();
   const o=h("div",{class:"mdl",onclick:e=>{if(e.target===o)close()}},h("div",{class:"card"},
     h("div",{style:"display:flex;justify-content:space-between;align-items:center"},h("b",{style:"font-size:20px"},"📸 Albüm gönder"),h("button",{class:"g sm",onclick:close},"Kapat")),
-    h("label",{},"Ebat"),sz,h("label",{},"Kapak ismi"),kp,h("label",{},"Kargo adresi"),ad,h("div",{class:"hint"},"Adres bu cihazda bir sonraki sipariş için hatırlanır."),
+    h("label",{},"Ebat"),sz,
+    h("label",{},"Kapak ismi"),kp,h("label",{},"Kapak tarihi"),kd,
+    h("label",{},"Kargo bilgileri"),rn,h("div",{style:"height:8px"}),rp,h("div",{style:"height:8px"}),ad,h("div",{class:"hint"},"Kargo bilgileri bir sonraki albüm için hatırlanır."),
     h("label",{},"Sayfalar (fotoğraflar)"),dz,dirBtn,fin,dirIn,cnt,fl,msg,send,
-    h("div",{class:"hint",style:"text-align:center"},"Yükleme bitene kadar sayfayı kapatmayın. Bağlantı koparsa kaldığı yerden devam eder.")));
+    h("div",{class:"hint",style:"text-align:center"},"Gönder'e bastıktan sonra yükleme arka planda sürer; hemen bir sonraki albümü ekleyebilirsiniz. Yüklemeler bitene kadar sayfayı kapatmayın.")));
   document.body.append(o);draw()
 }
 
