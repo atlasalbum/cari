@@ -99,7 +99,7 @@ function render(){
   out.push(h("h1",{},C.name||P.name||""),h("div",{class:"hint",style:"margin:0 0 12px"},"Bu ekranda yalnızca kendi cari hesabınız görünür."),
     h("div",{class:"stats"},h("div",{class:"card stat"},h("small",{},"Toplam sipariş"),h("b",{},fmt(t.o))),h("div",{class:"card stat"},h("small",{},"Ödenen"),h("b",{class:"neg"},fmt(t.p))),h("div",{class:"card stat"},h("small",{},t.k<0?"Fazla ödeme":"Kalan borç"),h("b",{class:t.k>0?"pos":"neg"},fmt(Math.abs(t.k))))));
   if(full||part){
-    out.push(h("div",{class:"card",style:"margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"},h("div",{style:"flex:1;min-width:200px"},h("b",{style:"font-size:17px"},"📸 Albüm gönder"),h("div",{class:"hint",style:"margin-top:2px"},"Ebat, kapak ismi, kargo bilgileri ve sayfaları tek ekranda gönderin.")),h("button",{onclick:()=>albumDlg()},"Albüm gönder")));
+    out.push(h("div",{class:"card",style:"margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"},h("div",{style:"flex:1;min-width:200px"},h("b",{style:"font-size:17px"},"📸 Albüm gönder"),h("div",{class:"hint",style:"margin-top:2px"},"Ebat, kapak yazısı, kargo bilgileri ve sayfaları tek ekranda gönderin.")),h("button",{onclick:()=>albumDlg()},"Albüm gönder")));
     const PR=(P.prices||[]);
     const it=h("select",{},...PR.map(x=>Array.isArray(x)?{n:x[0],p:x[1]}:x).map(({n,p})=>h("option",{value:n},n+" — "+fmt(p)))),q=h("input",{type:"number",min:"1",max:"1000",value:"1",inputmode:"numeric",style:"flex:0 0 90px"}),nt=h("input",{placeholder:"Not (çift adı, teslim tarihi…)",maxlength:"200"});
     const ob=h("button",{onclick:async()=>{const qq=Math.max(1,Math.round(+q.value||0));if(!it.value)return;if(qq>1000){alert("Tek seferde en fazla 1000 adet girilebilir. Daha fazlası için Atlas Albüm ile görüşün.");return}if(!confirm(it.value+" × "+qq+" siparişi Atlas Albüm'e gönderilsin mi?"))return;ob.disabled=true;
@@ -245,7 +245,7 @@ function albumDlg(){
   dz.ondragover=e=>{e.preventDefault();dz.classList.add("on")};dz.ondragleave=()=>dz.classList.remove("on");dz.ondrop=e=>{e.preventDefault();dz.classList.remove("on");dropped(e.dataTransfer)};
   const send=h("button",{class:"bigbtn",onclick:()=>{
     msg.textContent="";
-    if(!sz.value){msg.textContent="Ebat seçin.";return}if(!kp.value.trim()){msg.textContent="Kapak bilgisini yazın.";return}
+    if(!sz.value){msg.textContent="Ebat seçin.";return}if(!kp.value.trim()){msg.textContent="Kapak yazısını yazın.";return}
     const pz=parse(ad.value);
     if(pz.nm.length<3){msg.textContent="Kargo bilgilerinin ilk satırına alıcının adını soyadını yazın.";return}
     if(pz.ph.replace(/\D/g,"").length<10){msg.textContent="Kargo bilgilerine alıcının telefon numarasını da yazın.";return}
@@ -258,7 +258,7 @@ function albumDlg(){
   const o=h("div",{class:"mdl",onclick:e=>{if(e.target===o)close()}},h("div",{class:"card"},
     h("div",{style:"display:flex;justify-content:space-between;align-items:center"},h("b",{style:"font-size:20px"},"📸 Albüm gönder"),h("button",{class:"g sm",onclick:close},"Kapat")),
     h("label",{},"Ebat"),sz,
-    h("label",{},"Kapak bilgisi (isim ve tarih)"),kp,
+    h("label",{},"Kapak yazısı (isim ve tarih)"),kp,
     h("label",{},"Kargo bilgileri"),h("div",{class:"hint",style:"margin:0 0 6px"},"Alıcının adını soyadını ve telefonunu mutlaka ekleyin, ardından açık adresi yazın."),ad,ownBtn,
     h("label",{},"Sayfalar (fotoğraflar)"),dz,fin,dirIn,cnt,fl,msg,send,
     h("div",{class:"hint",style:"text-align:center"},"Gönder'e bastıktan sonra yükleme arka planda sürer; hemen bir sonraki albümü ekleyebilirsiniz. Yüklemeler bitene kadar sayfayı kapatmayın.")));
