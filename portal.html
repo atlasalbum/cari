@@ -213,11 +213,11 @@ function albumDlg(){
   const PR=(P.prices||[]).map(x=>Array.isArray(x)?{n:x[0],p:x[1]}:x).filter(x=>/set|tek/i.test(x.n));
   const key="atlasPortal.ship."+auth.currentUser.uid;let mem={};try{mem=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
   const sz=h("select",{},h("option",{value:""},"Ebat seçin"),...PR.map(({n,p})=>h("option",{value:n},n+" — "+fmt(p))));if(mem.item)sz.value=mem.item;
-  const kp=h("input",{placeholder:"Örn. Ayşe & Mehmet",maxlength:"60"});
-  const kd=h("input",{placeholder:"Örn. 12.06.2026 (isteğe bağlı)",maxlength:"40"});
-  const rn=h("input",{placeholder:"Alıcının adı soyadı",maxlength:"80",value:mem.rname||""});
-  const rp=h("input",{placeholder:"Alıcının telefonu",type:"tel",maxlength:"25",value:mem.rphone||""});
-  const ad=h("textarea",{placeholder:"Açık adres, ilçe / il",maxlength:"400"});ad.value=mem.addr||"";
+  const kp=h("input",{placeholder:"Örn. Ayşe & Mehmet 12.06.2026",maxlength:"60"});
+  const ad=h("textarea",{placeholder:"Alıcının adı soyadı\nTelefonu\nAçık adres, ilçe / il",maxlength:"400",style:"min-height:110px"});ad.value=mem.ship||"";
+  // Kargo metninden alıcı adını (ilk satır) ve telefonu ayıklar
+  const parse=t=>{const ph=(t.match(/(\+?90[\s-]?)?\(?0?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}/)||[""])[0].trim();
+    const lines=t.split(/\n/).map(x=>x.trim()).filter(Boolean);const nm=(lines.find(x=>x.replace(/\D/g,"").length<7)||"").replace(ph,"").replace(/[,;:\-–]+$/,"").trim();return{nm,ph}};
   let spay=mem.spay||"";const sa=h("button",{class:"g",style:"flex:1"},"Alıcı ödemeli"),sg=h("button",{class:"g",style:"flex:1"},"Gönderici ödemeli");
   const sDraw=()=>{sa.className=spay==="alici"?"":"g";sg.className=spay==="gonderici"?"":"g"};sa.onclick=()=>{spay="alici";sDraw()};sg.onclick=()=>{spay="gonderici";sDraw()};sDraw();
   const files=[];const fl=h("div",{class:"fl"}),cnt=h("div",{class:"hint"}),msg=h("p",{class:"msg",style:"margin-top:10px"});
@@ -242,22 +242,23 @@ function albumDlg(){
   dz.ondragover=e=>{e.preventDefault();dz.classList.add("on")};dz.ondragleave=()=>dz.classList.remove("on");dz.ondrop=e=>{e.preventDefault();dz.classList.remove("on");dropped(e.dataTransfer)};
   const send=h("button",{class:"bigbtn",onclick:()=>{
     msg.textContent="";
-    if(!sz.value){msg.textContent="Ebat seçin.";return}if(!kp.value.trim()){msg.textContent="Kapak ismini yazın.";return}
-    if(rn.value.trim().length<3){msg.textContent="Alıcının adını soyadını yazın.";return}
-    if(rp.value.replace(/\D/g,"").length<10){msg.textContent="Alıcının telefonunu yazın.";return}
-    if(ad.value.trim().length<10){msg.textContent="Adresi yazın.";return}
+    if(!sz.value){msg.textContent="Ebat seçin.";return}if(!kp.value.trim()){msg.textContent="Kapak bilgisini yazın.";return}
+    const pz=parse(ad.value);
+    if(pz.nm.length<3){msg.textContent="Kargo bilgilerinin ilk satırına alıcının adını soyadını yazın.";return}
+    if(pz.ph.replace(/\D/g,"").length<10){msg.textContent="Kargo bilgilerine alıcının telefon numarasını da yazın.";return}
+    if(ad.value.trim().length<20){msg.textContent="Kargo bilgilerine açık adresi de yazın.";return}
     if(!spay){msg.textContent="Kargo ücretini kimin ödeyeceğini seçin.";return}
     if(!files.length){msg.textContent="Sayfaları ekleyin.";return}
-    try{localStorage.setItem(key,JSON.stringify({item:sz.value,rname:rn.value.trim(),rphone:rp.value.trim(),addr:ad.value.trim(),spay}))}catch(e){}
-    JOBS.push({item:sz.value,cover:kp.value.trim(),cdate:kd.value.trim(),rname:rn.value.trim(),rphone:rp.value.trim(),addr:ad.value.trim(),spay,files:files.slice(),total:files.reduce((s,f)=>s+f.size,0),state:"wait",prog:0});
+    try{localStorage.setItem(key,JSON.stringify({item:sz.value,ship:ad.value.trim(),spay}))}catch(e){}
+    JOBS.push({item:sz.value,cover:kp.value.trim(),cdate:"",rname:pz.nm,rphone:pz.ph,addr:ad.value.trim(),spay,files:files.slice(),total:files.reduce((s,f)=>s+f.size,0),state:"wait",prog:0});
     o.remove();tray();runQueue();
   }},"Albümü gönder");
   const close=()=>o.remove();
   const o=h("div",{class:"mdl",onclick:e=>{if(e.target===o)close()}},h("div",{class:"card"},
     h("div",{style:"display:flex;justify-content:space-between;align-items:center"},h("b",{style:"font-size:20px"},"📸 Albüm gönder"),h("button",{class:"g sm",onclick:close},"Kapat")),
     h("label",{},"Ebat"),sz,
-    h("label",{},"Kapak ismi"),kp,h("label",{},"Kapak tarihi"),kd,
-    h("label",{},"Kargo bilgileri"),rn,h("div",{style:"height:8px"}),rp,h("div",{style:"height:8px"}),ad,h("div",{class:"inl",style:"margin-top:8px"},sa,sg),h("div",{class:"hint"},"Kargo bilgileri bir sonraki albüm için hatırlanır."),
+    h("label",{},"Kapak bilgisi (isim ve tarih)"),kp,
+    h("label",{},"Kargo bilgileri"),h("div",{class:"hint",style:"margin:0 0 6px"},"Alıcının adını soyadını ve telefonunu mutlaka ekleyin, ardından açık adresi yazın."),ad,h("div",{class:"inl",style:"margin-top:8px"},sa,sg),h("div",{class:"hint"},"Kargo bilgileri bir sonraki albüm için hatırlanır."),
     h("label",{},"Sayfalar (fotoğraflar)"),dz,dirBtn,fin,dirIn,cnt,fl,msg,send,
     h("div",{class:"hint",style:"text-align:center"},"Gönder'e bastıktan sonra yükleme arka planda sürer; hemen bir sonraki albümü ekleyebilirsiniz. Yüklemeler bitene kadar sayfayı kapatmayın.")));
   document.body.append(o);draw()
