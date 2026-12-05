@@ -531,6 +531,7 @@ function list(){
   const root=app,A=h("div",{class:"a"}),M=h("div",{class:"main"}),B=h("div",{class:"b"});app=A;
   const lb=lastBk(),old=!lb||(Date.now()-new Date(lb).getTime())>7*864e5;
   if(customers.length&&old)app.append(h("div",{class:"card warn"},h("b",{},"Yedek alın. "),lb?"Son yedek "+lb+" tarihinde alındı.":"Henüz yedek alınmadı.",h("div",{class:"mut"},"Veriler bu bilgisayardaki tarayıcıda durur. Aşağıdan «Otomatik yedek klasörü seç» ile yedeklemeyi otomatik hale getirin.")));
+  {const pb=pBanner();if(pb)app.append(pb)}
   app.append(h("div",{class:"card stats s4",style:"margin-top:10px"},h("div",{class:"stat"},h("small",{},"Toplam alacak"),bal(all)),h("div",{class:"stat"},h("small",{},"Müşteri"),h("b",{},String(customers.length))),h("div",{class:"stat"},h("small",{},"Borçlu"),h("b",{},String(customers.filter(c=>totals(c).k>0).length))),h("div",{class:"stat"},h("small",{},"Hazırlanan ürün"),h("b",{class:"prep"},String(customers.reduce((s,c)=>s+prepCount(c),0))))));
   const ni=h("input",{placeholder:"Yeni fotoğrafçı / firma adı"}),ph=h("input",{placeholder:"Telefon (isteğe bağlı)"}),vn=h("input",{placeholder:"Vergi numarası"}),ad=h("input",{placeholder:"Adres"});
   const add=()=>{const n=ni.value.trim();if(!n)return;const id=uid();cur=id;save({id,name:n,phone:ph.value.trim(),fatura:{faturalanan:n,vno:vn.value.trim(),adres:ad.value.trim(),tel:ph.value.trim()},orders:[],payments:[],createdAt:Date.now()})};
@@ -645,6 +646,7 @@ function detail(c){
   app.append(h("div",{class:"top"},h("button",{class:"g sm",onclick:()=>leave(()=>{cur=null;render()})},"← Geri"),h("div",{class:"inl"},h("button",{class:"sm",onclick:()=>ozet(c)},"Cari hesap özeti"),arm("Hesabı sıfırla",()=>closeAcc(c)),arm("Müşteriyi sil",()=>delC(c.id)))));
   app.append(h("div",{class:"cbar"},h("div",{class:"av"},ini(c.name)),h("div",{class:"cn"},h("div",{class:"cname"},c.name),...(c.phone?[h("small",{},c.phone)]:[])),h("div",{class:"ck"},h("small",{},"Kalan"),bal(t.k))));if(c.fatura&&(c.fatura.vno||c.fatura.adres))app.append(h("div",{class:"mut"},[c.fatura.vno&&"VN: "+c.fatura.vno,c.fatura.adres].filter(Boolean).join(" · ")));
   app.append(h("div",{class:"card stats",style:"margin-top:10px"},h("div",{class:"stat"},h("small",{},"Sipariş"),h("b",{},fmt(t.o))),h("div",{class:"stat"},h("small",{},"Tahsilat"),h("b",{},fmt(t.p))),h("div",{class:"stat"},h("small",{},"Kalan"),bal(t.k))));
+  app.append(pPendEl(c));pSync();
   const L=h("div",{class:"col"}),R=h("div",{class:"col"});app=L;
   const F=[["faturalanan","Faturalanan (unvan)"],["vno","Vergi numarası"],["adres","Adres"],["sehir","Şehir, posta kodu"],["tel","Telefon"],["faks","Faks"],["eposta","E-posta"],["fno","Fatura no"],["ftarih","Fatura tarihi","date"],["konu","Fatura konusu"]];
   const fi={},fg=h("div",{class:"fg"});
@@ -682,7 +684,7 @@ function detail(c){
   const ob=h("div",{class:"card",style:"margin-top:8px"});
   const os=ordView(c);
   if(!os.length)ob.append(h("div",{class:"empty"},"Sipariş yok."));
-  os.forEach((o,i)=>ob.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),stBadge(c,o),tesInfo(o),stOf(o)==="h"?dueBadge(o.date):null,o.site?h("span",{class:"due"},"🌐 site"):null,h("small",{},o.date+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.promo?" · "+o.promo:"")+(o.note?" · "+o.note:""))),h("div",{class:"inl"},h("b",{},fmt(amt(o))),(+o.qty||0)>1&&(stOf(o)==="h"||tesOf(o)>0)?h("button",{class:"g sm",title:"Bu siparişin bir kısmını teslim edildi olarak işaretle",onclick:()=>tesDlg(c,o)},"Teslim ekle"):null,h("button",{class:"g sm",onclick:()=>editOrder(c,o)},"Düzenle"),arm("Sil",()=>{trashPush("o",c,o);c.orders=c.orders.filter(x=>x.id!==o.id);save(c)})))));
+  os.forEach((o,i)=>ob.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),stBadge(c,o),tesInfo(o),stOf(o)==="h"?dueBadge(o.date):null,o.site?h("span",{class:"due"},"🌐 site"):null,o.by==="f"?h("span",{class:"due",style:"color:var(--acc)"},"📱 fotoğrafçı ekledi"):null,h("small",{},o.date+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.promo?" · "+o.promo:"")+(o.note?" · "+o.note:""))),h("div",{class:"inl"},h("b",{},fmt(amt(o))),(+o.qty||0)>1&&(stOf(o)==="h"||tesOf(o)>0)?h("button",{class:"g sm",title:"Bu siparişin bir kısmını teslim edildi olarak işaretle",onclick:()=>tesDlg(c,o)},"Teslim ekle"):null,h("button",{class:"g sm",onclick:()=>editOrder(c,o)},"Düzenle"),arm("Sil",()=>{trashPush("o",c,o);c.orders=c.orders.filter(x=>x.id!==o.id);save(c)})))));
   app.append(ob);
   const pd=h("input",{type:"date",value:today()}),pa=h("input",{placeholder:"Tutar (TL)"}),pt=h("select");PAY.forEach(x=>pt.append(h("option",{value:x},x)));
   const pn=h("input",{placeholder:"Not (isteğe bağlı)"});
@@ -690,11 +692,11 @@ function detail(c){
   const pb=h("div",{class:"card",style:"margin-top:8px"});
   const ps=[...(c.payments||[])].sort((a,b)=>b.date.localeCompare(a.date));
   if(!ps.length)pb.append(h("div",{class:"empty"},"Tahsilat yok."));
-  ps.forEach(p=>pb.append(h("div",{class:"line"},h("div",{},h("b",{},p.type),h("small",{},p.date+(p.note?" · "+p.note:""))),h("div",{class:"inl"},h("b",{class:"neg"},fmt(p.amount)),h("button",{class:"g sm",onclick:()=>editPay(c,p)},"Düzenle"),arm("Sil",()=>{trashPush("p",c,p);c.payments=c.payments.filter(x=>x.id!==p.id);save(c)})))));
+  ps.forEach(p=>pb.append(h("div",{class:"line"},h("div",{},h("b",{},p.type),p.by==="f"?h("span",{class:"due",style:"color:var(--acc)"},"📱 fotoğrafçı bildirdi"):null,h("small",{},p.date+(p.note?" · "+p.note:""))),h("div",{class:"inl"},h("b",{class:"neg"},fmt(p.amount)),h("button",{class:"g sm",onclick:()=>editPay(c,p)},"Düzenle"),arm("Sil",()=>{trashPush("p",c,p);c.payments=c.payments.filter(x=>x.id!==p.id);save(c)})))));
   app.append(pb);archList(c);
   const L2=h("div",{class:"col"}),R2=h("div",{class:"col"});
   app=L2;custPrices(c);app=R2;custPromos(c);
-  app=ROOT;ROOT.append(h("div",{class:"cols"},L,R),h("div",{class:"cols"},L2,R2));
+  app=ROOT;ROOT.append(h("div",{class:"cols"},L,R),h("div",{class:"cols"},L2,R2),h("div",{class:"cols"},h("div",{class:"col"},pAccEl(c)),h("div",{class:"col"})));
 }
 const CT=[["bxg","N al, M hediye (5+1, 6+1 gibi)"],["pct","Yüzde indirim (adet şartlı)"],["amt","Adet başına TL indirim"],["fix","Özel birim fiyat (adet şartlı)"],["tot","Sipariş tutarına göre indirim"],["free","Serbest kampanya (tutarı elle girilir)"]];
 const CFG={
@@ -1153,6 +1155,120 @@ function dueSection(M){
 
 
 function webStageBadge(w){const s=webStage(w);return h("div",{class:"inl",style:"gap:6px;margin-top:4px"},h("button",{class:"stb "+s.st,style:"margin-left:0",onclick:()=>stageDlg("Site siparişi durumu",s.st,s.cargo,(k,cg)=>setWebStage(w,k,cg))},STN[s.st]+(s.cargo&&(s.st==="k"||s.st==="t")?" · "+s.cargo:"")),s.st==="h"?dueBadge(String(w.date).slice(0,10)):null)}
+/* ===== FOTOĞRAFÇI GİRİŞİ (Aralık 2026) ===== */
+let PORTAL=[],PPASS={},PREQ=[],PSAFE=null,pShow={};
+try{PSAFE=JSON.parse(localStorage.getItem(K+".psafe")||"null")}catch(e){}
+const PURL="https://atlasalbum.github.io/cari/portal.html";
+const pOf=cid=>PORTAL.find(p=>p.cid===cid);
+const pPend=cid=>PREQ.filter(r=>r.kind==="pay"&&!r.state&&(!cid||r.cid===cid));
+const ACN={ro:"Sadece görüntüleme",full:"Tam yetki",off:"Kapalı"};
+function pSafeSet(r){PSAFE=r?{ok:!!r.ok,leak:!!r.leak,own:!!r.own,at:Date.now()}:null;try{localStorage.setItem(K+".psafe",JSON.stringify(PSAFE))}catch(e){}}
+function pPrices(c){return itemsFor(c).filter(([n])=>!/^İndirim/.test(n)).map(([n,p])=>[n,+p||0])}
+function pSync(){if(!window.__portalUpd)return;PORTAL.forEach(p=>{const c=customers.find(x=>x.id===p.cid);if(!c)return;const pr=pPrices(c);if(JSON.stringify(pr)!==JSON.stringify(p.prices||[])||p.name!==c.name)window.__portalUpd(p.id,{prices:pr,name:c.name})})}
+function pMerge(){
+  if(!window.__cloudReady||!window.__cloudReady()){clearTimeout(pMerge.t);pMerge.t=setTimeout(pMerge,1500);return}
+  let touched=null;const done=[];
+  PREQ.filter(r=>r.kind==="order"&&!r.state).forEach(r=>{
+    const c=customers.find(x=>x.id===r.cid);if(!c)return;
+    if((c.orders||[]).some(o=>o.pr===r.id)){done.push([r.id,{state:"merged"}]);return}
+    const it=itemsFor(c).find(x=>x[0]===r.item);if(!it)return;
+    const o={id:uid(),date:/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:today(),item:r.item,qty:Math.max(1,Math.round(+r.qty||1)),unit:+it[1]||0,discount:0,by:"f",pr:r.id};
+    if(r.note)o.note=String(r.note).slice(0,200);
+    o.st=/^Tasarım/i.test(r.item)?"r":"h";
+    c.orders=[...(c.orders||[]),o];touched=c;
+    done.push([r.id,{state:"merged",unit:o.unit}]);
+  });
+  if(touched){persist();if(!cur||cur===touched.id)render()}
+  done.forEach(([id,d])=>window.__preqUpd(id,d));
+}
+function pApprove(r){const c=customers.find(x=>x.id===r.cid);if(!c)return;
+  if(!(c.payments||[]).some(p=>p.pr===r.id))c.payments=[...(c.payments||[]),{id:uid(),date:/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:today(),amount:+r.amount||0,type:PAY.includes(r.type)?r.type:"Diğer",note:((r.note?String(r.note).slice(0,200)+" · ":"")+"fotoğrafçı bildirdi"),by:"f",pr:r.id}];
+  save(c);window.__preqUpd(r.id,{state:"ok"})}
+function pReject(r){if(!confirm(fmt(+r.amount||0)+" tutarındaki ödeme bildirimi reddedilsin mi? Fotoğrafçı «reddedildi» olarak görür."))return;window.__preqUpd(r.id,{state:"no"})}
+window.__portalSet=l=>{PORTAL=l;pSync();pRedraw()};
+window.__ppassSet=m=>{PPASS=m;pRedraw()};
+window.__preqSet=l=>{PREQ=l;pMerge();pRedraw()};
+function pRedraw(){if(!cur){if(tab==="list")render();return}const c=customers.find(x=>x.id===cur);if(!c)return;const a=document.getElementById("pPendBox"),b=document.getElementById("pAccBox");if(a)a.replaceWith(pPendEl(c));if(b)b.replaceWith(pAccEl(c))}
+function pBanner(){const L=pPend();if(!L.length)return null;const names=[...new Set(L.map(r=>(customers.find(c=>c.id===r.cid)||{}).name).filter(Boolean))];
+  return h("div",{class:"card warn",style:"margin-top:10px;cursor:pointer",onclick:()=>{const r=L[0];if(customers.some(c=>c.id===r.cid)){cur=r.cid;render()}}},h("b",{},"🔔 "+L.length+" ödeme bildirimi onayınızı bekliyor"),h("div",{class:"mut"},names.join(", ")))}
+function pPendEl(c){const L=pPend(c.id);const box=h("div",{id:"pPendBox"});if(!L.length)return box;
+  const b=h("div",{class:"card warn",style:"margin-top:10px"},h("b",{},"🔔 Fotoğrafçının bildirdiği ödemeler"),h("div",{class:"mut",style:"font-size:13px"},"Onaylarsanız tahsilat olarak işlenir ve borçtan düşer."));
+  L.forEach(r=>b.append(h("div",{class:"line"},h("div",{},h("b",{},fmt(+r.amount||0)+" · "+(r.type||"")),h("small",{},fmtD(r.date)+(r.note?" · "+r.note:""))),h("div",{class:"inl"},h("button",{class:"sm",onclick:()=>pApprove(r)},"Onayla"),h("button",{class:"d sm",onclick:()=>pReject(r)},"Reddet")))));
+  box.append(b);return box}
+function pRules(){const em=(window.__adminEmail&&window.__adminEmail())||"SIZIN-EPOSTANIZ";
+  return `    // ===== Fotoğrafçı girişi (Atlas Cari) =====
+    function atlasYonetici() {
+      return request.auth != null && request.auth.token.email == "${em}";
+    }
+    function fotoKayit() {
+      return get(/databases/$(database)/documents/portal/$(request.auth.uid)).data;
+    }
+    function fotoGiris() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/portal/$(request.auth.uid))
+        && fotoKayit().access in ["ro", "full"];
+    }
+    match /portal/{uid} {
+      allow read: if atlasYonetici() || (request.auth != null && request.auth.uid == uid);
+      allow write: if atlasYonetici();
+    }
+    match /portalPass/{uid} {
+      allow read, write: if atlasYonetici();
+    }
+    match /customers/{cid} {
+      allow get: if fotoGiris() && fotoKayit().cid == cid;
+    }
+    match /portalReq/{rid} {
+      allow create: if fotoGiris() && fotoKayit().access == "full"
+        && request.resource.data.cid == fotoKayit().cid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ["order", "pay"]
+        && request.resource.data.keys().hasOnly(["cid", "uid", "kind", "date", "item", "qty", "note", "amount", "type", "at"]);
+      allow read: if atlasYonetici() || (fotoGiris() && resource.data.uid == request.auth.uid);
+      allow update, delete: if atlasYonetici();
+    }
+    // ===== /Fotoğrafçı girişi =====`}
+function pCopy(t,msg){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert(msg||"Kopyalandı.")).catch(()=>prompt("Kopyalayın:",t))}
+function pRulesEl(){
+  const pre=h("textarea",{readonly:"",style:"width:100%;height:160px;font:12px/1.4 ui-monospace,Consolas,monospace;margin-top:8px;border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)"});pre.value=pRules();
+  return h("details",{open:""},h("summary",{},"Firebase güvenlik kuralları (bir kez eklenir)"),h("div",{class:"card",style:"margin-top:8px"},
+    h("div",{class:"mut",style:"font-size:13px"},"Firebase konsolu → Firestore Database → Kurallar (Rules). Bu metni, en sondaki iki kapanış parantezinin «}» hemen üstüne yapıştırıp «Yayınla» deyin. Mevcut kurallara dokunmayın."),
+    pre,h("div",{class:"inl",style:"margin-top:8px"},h("button",{class:"sm",onclick:()=>pCopy(pRules(),"Kurallar kopyalandı. Firebase'e yapıştırıp Yayınla deyin.")},"Kuralları kopyala"),h("a",{href:"https://console.firebase.google.com/project/atlas-cari-43e86/firestore/rules",target:"_blank",rel:"noopener"},"Firebase kurallarını aç"))))}
+function pSafeEl(){
+  if(!PSAFE)return h("div",{class:"mut",style:"font-size:13px;margin-top:8px"},"Güvenlik testi: ilk giriş oluşturulunca otomatik yapılır.");
+  if(PSAFE.ok)return h("div",{class:"neg",style:"font-size:13px;margin-top:8px"},"✓ Güvenlik testi geçti: fotoğrafçılar yalnızca kendi carisini görebiliyor.");
+  return h("div",{class:"pos",style:"font-size:13px;margin-top:8px;font-weight:600"},PSAFE.leak?"⚠ Güvenlik testi geçmedi: fotoğrafçı hesabı sizin verilerinize erişebiliyor. Girişler kapatıldı. Firebase kurallarını kontrol edin.":"⚠ Firebase kuralları henüz eklenmemiş. Girişler kapalı tutuluyor. Kuralları ekleyip «Tekrar test et» deyin.")}
+async function pRun(label,fn,btn){if(btn)btn.disabled=true;try{return await fn()}catch(e){const c=e&&e.code||e&&e.message||String(e);alert(label+" yapılamadı ("+c+")."+(c==="auth/email-already-in-use"?" Bu e-posta başka bir şifreyle kayıtlı.":c==="auth/weak-password"?" Şifre en az 6 karakter olmalı.":c==="auth/invalid-email"?" E-posta adresi geçersiz.":c==="auth/invalid-credential"||c==="auth/wrong-password"?" Kayıtlı şifre artık geçerli değil (fotoğrafçı şifreyi değiştirmiş olabilir). Hesabı silip farklı bir e-postayla yeniden oluşturun.":c==="auth/network-request-failed"?" İnternet bağlantısı yok.":""))}finally{if(btn)btn.disabled=false}}
+function pTestResult(r){pSafeSet(r);if(r.leak)PORTAL.forEach(p=>{if(p.access!=="off")window.__portalUpd(p.id,{access:"off",want:p.access})});pRedraw();
+  alert(r.ok?"Güvenlik testi geçti. Fotoğrafçı yalnızca kendi carisini görebiliyor.":r.leak?"DİKKAT: Fotoğrafçı hesabı sizin tüm verilerinize erişebiliyor. Tüm fotoğrafçı girişleri kapatıldı. Firebase kurallarını kontrol edin.":"Firebase kuralları henüz eklenmemiş görünüyor. Giriş kapalı tutuldu. Kuralları ekleyip «Tekrar test et» deyin.")}
+function pAccEl(c){
+  const box=h("div",{id:"pAccBox"}),p=pOf(c.id);
+  box.append(h("h2",{},"Fotoğrafçı girişi"));
+  if(!window.__portalCreate){box.append(h("p",{class:"mut"},"Fotoğrafçı girişi için buluta bağlı olmalısınız."));return box}
+  if(!p){
+    const em=h("input",{type:"email",placeholder:"E-posta adresi",value:(c.fatura&&c.fatura.eposta)||""}),pw=h("input",{placeholder:"Şifre (en az 6 karakter)"}),ac=h("select",{style:"flex:0 0 auto"},h("option",{value:"ro"},ACN.ro),h("option",{value:"full"},ACN.full));
+    const bt=h("button",{onclick:()=>pRun("Giriş oluşturma",async()=>{const e=em.value.trim(),s=pw.value;if(!/^\S+@\S+\.\S+$/.test(e)){alert("Geçerli bir e-posta yazın.");return}if(s.length<6){alert("Şifre en az 6 karakter olmalı.");return}
+      const r=await window.__portalCreate(c.id,c.name,e,s,ac.value,pPrices(c));pTestResult(r)},bt)},"Giriş oluştur");
+    box.append(h("div",{class:"card"},h("div",{class:"mut",style:"font-size:13px;margin-bottom:8px"},"E-posta ve şifreyi siz belirleyin, fotoğrafçıya siz iletin. Fotoğrafçı şifresini değiştiremez; yalnızca kendi carisini görür."),h("div",{class:"inl"},em,pw,ac,bt),pSafeEl()));
+  }else{
+    const pass=(PPASS[p.id]||{}).pass||"";
+    const pwS=h("span",{style:"font-family:ui-monospace,Consolas,monospace"},pShow[p.id]?pass:"••••••");
+    const eye=h("a",{href:"#",onclick:e=>{e.preventDefault();pShow[p.id]=!pShow[p.id];pRedraw()}},pShow[p.id]?"gizle":"göster");
+    const ac=h("select",{style:"flex:0 0 auto"},h("option",{value:"ro"},ACN.ro),h("option",{value:"full"},ACN.full),h("option",{value:"off"},ACN.off));ac.value=p.access||"off";
+    ac.onchange=()=>{if(ac.value!=="off"&&PSAFE&&!PSAFE.ok){alert("Önce güvenlik testinin geçmesi gerekiyor. Kuralları ekleyip «Tekrar test et» deyin.");ac.value=p.access;return}window.__portalUpd(p.id,{access:ac.value})};
+    const chg=h("button",{class:"g sm",onclick:()=>{const n=prompt(c.name+" için yeni şifre (en az 6 karakter):","");if(n==null)return;if(n.length<6){alert("Şifre en az 6 karakter olmalı.");return}pRun("Şifre değiştirme",async()=>{await window.__portalPw(p.id,n);alert("Şifre değişti. Eski şifreyle artık giriş yapılamaz.")},chg)}},"Şifre değiştir");
+    const del=h("button",{class:"d sm",onclick:()=>{if(!confirm(c.name+" fotoğrafçı girişi tamamen silinsin mi? Cari kayıtları silinmez."))return;pRun("Silme",()=>window.__portalDel(p.id),del)}},"Girişi sil");
+    const tst=h("button",{class:"g sm",onclick:()=>pRun("Güvenlik testi",async()=>{const r=await window.__portalTest(p.id);pTestResult(r);if(r.ok&&p.want&&p.access==="off")window.__portalUpd(p.id,{access:p.want,want:null})},tst)},"Tekrar test et");
+    const info="Atlas Albüm cari hesabınız\nGiriş adresi: "+PURL+"\nE-posta: "+p.email+"\nŞifre: "+pass;
+    box.append(h("div",{class:"card"},
+      h("div",{class:"line"},h("div",{},h("small",{},"E-posta"),h("b",{},p.email)),ac),
+      h("div",{class:"line"},h("div",{},h("small",{},"Şifre"),pwS," ",eye),h("div",{class:"inl"},chg,del)),
+      h("div",{class:"line"},h("div",{style:"min-width:0"},h("small",{},"Giriş adresi"),h("span",{style:"word-break:break-all"},PURL)),h("button",{class:"g sm",onclick:()=>pCopy(info,"Giriş bilgileri kopyalandı. WhatsApp'tan fotoğrafçıya yapıştırabilirsiniz.")},"Bilgileri kopyala")),
+      h("div",{class:"mut",style:"font-size:13px;margin-top:6px"},p.access==="full"?"Tam yetki: kendi carisini görür, sipariş ekler (fiyatlar sizin listenizden), ödeme bildirir (siz onaylayınca işlenir).":p.access==="ro"?"Sadece görüntüleme: kendi carisini görür, hiçbir şey ekleyemez veya silemez.":"Giriş kapalı: fotoğrafçı hiçbir şey göremez."),
+      h("div",{class:"inl"},pSafeEl(),PSAFE&&!PSAFE.ok?tst:null)));
+  }
+  if(!PSAFE||!PSAFE.ok)box.append(pRulesEl());
+  return box}
 window.__stmts=()=>[];
 
 render();
@@ -1282,6 +1398,7 @@ async function main(){
   function fail(err){
     failed=true;const c=err&&(err.code||err.message)||"hata";
     setChip("☁ Bulut hatası: "+c,true);
+    if(c==="permission-denied"&&auth.currentUser)F.getDoc(F.doc(db,"portal",auth.currentUser.uid)).then(d=>{if(d.exists())location.replace("portal.html")}).catch(()=>{});
     if(!ready)showOverlay("Bulutla bağlantı kurulamadı ("+c+"). "+(c==="permission-denied"?"Firestore kuralları yayınlanmamış olabilir.":"İnternet bağlantını kontrol et."));
   }
 
@@ -1327,6 +1444,9 @@ async function main(){
     unsubs.push(F.onSnapshot(F.doc(db,"settings","maliyet"),snap=>{if(snap.exists()&&!snap.metadata.hasPendingWrites){try{window.__mlySet(JSON.parse(snap.data().j))}catch(e){}}},e=>console.warn("maliyet",e&&e.code)));
     unsubs.push(F.onSnapshot(F.doc(db,"settings","drive"),snap=>{if(snap.exists()){try{window.__driveSet(JSON.parse(snap.data().j))}catch(e){}}},()=>{}));
     unsubs.push(F.onSnapshot(F.collection(db,"questions"),snap=>{window.__qSet(snap.docs.map(d=>({...d.data(),id:d.id})))},e=>console.warn("questions",e&&e.code)));
+    unsubs.push(F.onSnapshot(F.collection(db,"portal"),snap=>window.__portalSet(snap.docs.map(d=>({...d.data(),id:d.id}))),e=>console.warn("portal",e&&e.code)));
+    unsubs.push(F.onSnapshot(F.collection(db,"portalPass"),snap=>{const m={};snap.docs.forEach(d=>m[d.id]=d.data());window.__ppassSet(m)},e=>console.warn("portalPass",e&&e.code)));
+    unsubs.push(F.onSnapshot(F.collection(db,"portalReq"),snap=>window.__preqSet(snap.docs.map(d=>({...d.data(),id:d.id}))),e=>console.warn("portalReq",e&&e.code)));
     unsubs.push(F.onSnapshot(F.collection(db,"webOrders"),snap=>{window.__webSet(snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>!x.hidden))},e=>window.__webErr(e&&e.code||"hata")));
   }
   window.__qUpd=(id,data)=>F.setDoc(F.doc(db,"questions",id),data,{merge:true}).catch(e=>alert("Kaydedilemedi ("+(e&&e.code||e)+")"));
@@ -1336,6 +1456,39 @@ async function main(){
   window.__cloudReady=()=>ready&&!localOnly;
   window.__mlyPush=o=>{if(!auth.currentUser)return;F.setDoc(F.doc(db,"settings","maliyet"),{j:JSON.stringify(o),u:Date.now()}).catch(e=>alert("Maliyet fiyatları buluta kaydedilemedi ("+(e&&e.code||e)+"). Bu cihazda kayıtlı."))};
   window.__webDel=id=>F.setDoc(F.doc(db,"webOrders",id),{hidden:true},{merge:true}).catch(e=>alert("Silinemedi ("+(e&&e.code||e)+")"));
+  /* fotoğrafçı hesapları: ikinci (bellekte) oturumla yönetilir, sizin oturumunuz kapanmaz */
+  let sec=null;
+  const secS=()=>{if(!sec){const a2=A.initializeApp(CFG,"portalAdmin");sec={auth:Au.initializeAuth(a2,{persistence:Au.inMemoryPersistence}),db:F.getFirestore(a2)}}return sec};
+  async function secTest(s,uid){
+    let leak=false,own=false;
+    try{await F.getDoc(F.doc(s.db,"settings","main"));leak=true}catch(e){}
+    if(!leak){try{await F.getDocs(F.query(F.collection(s.db,"customers"),F.limit(1)));leak=true}catch(e){}}
+    try{own=(await F.getDoc(F.doc(s.db,"portal",uid))).exists()}catch(e){}
+    return {ok:!leak&&own,leak,own};
+  }
+  window.__adminEmail=()=>auth.currentUser&&auth.currentUser.email||"";
+  window.__portalUpd=(id,data)=>F.setDoc(F.doc(db,"portal",id),data,{merge:true}).catch(e=>alert("Fotoğrafçı girişi güncellenemedi ("+(e&&e.code||e)+")"));
+  window.__preqUpd=(id,data)=>F.setDoc(F.doc(db,"portalReq",id),data,{merge:true}).catch(e=>console.warn("portalReq",e&&e.code));
+  window.__portalCreate=async(cid,name,email,pass,access,prices)=>{
+    const s=secS();let cr;
+    try{cr=await Au.createUserWithEmailAndPassword(s.auth,email,pass)}
+    catch(e){if(e&&e.code==="auth/email-already-in-use")cr=await Au.signInWithEmailAndPassword(s.auth,email,pass);else throw e}
+    const id=cr.user.uid;
+    try{
+      await F.setDoc(F.doc(db,"portalPass",id),{email,pass,cid});
+      await F.setDoc(F.doc(db,"portal",id),{cid,name,email,access:"off",want:access,prices,u:Date.now()});
+      const r=await secTest(s,id);
+      if(r.ok)await F.setDoc(F.doc(db,"portal",id),{access,want:null},{merge:true});
+      return r;
+    }finally{await Au.signOut(s.auth).catch(()=>{})}
+  };
+  const secIn=async id=>{const s=secS(),pp=(await F.getDoc(F.doc(db,"portalPass",id))).data();if(!pp)throw {code:"kayıtlı şifre yok"};await Au.signInWithEmailAndPassword(s.auth,pp.email,pp.pass);return [s,pp]};
+  window.__portalTest=async id=>{const [s]=await secIn(id);try{return await secTest(s,id)}finally{await Au.signOut(s.auth).catch(()=>{})}};
+  window.__portalPw=async(id,np)=>{const [s,pp]=await secIn(id);try{await Au.updatePassword(s.auth.currentUser,np);await F.setDoc(F.doc(db,"portalPass",id),{...pp,pass:np})}finally{await Au.signOut(s.auth).catch(()=>{})}};
+  window.__portalDel=async id=>{
+    try{const [s]=await secIn(id);await Au.deleteUser(s.auth.currentUser).catch(()=>Au.signOut(s.auth))}catch(e){}
+    await F.deleteDoc(F.doc(db,"portal",id));await F.deleteDoc(F.doc(db,"portalPass",id)).catch(()=>{});
+  };
   window.__cloudOut=()=>{if(auth.currentUser&&confirm("Bu cihazdan çıkış yapılsın mı? Veriler bulutta kalır, tekrar girişte şifre istenir."))Au.signOut(auth)};
   window.__cloudPw=async function(){
     const u=auth.currentUser;if(!u||!u.email){alert("Önce giriş yapmalısın.");return}

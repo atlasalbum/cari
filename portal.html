@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Albüm · Cari Hesabım</title>
+<link rel="icon" type="image/png" href="favicon-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1f6f8b">
+<style>
+:root{--alt:#efebe1;--bg:#f6f4ef;--card:#fff;--ink:#1d2433;--mut:#6b7280;--line:#e5e1d8;--acc:#1f6f8b;--accink:#fff;--bad:#b42318;--ok:#177245;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--alt:#252d38;--bg:#14171d;--card:#1d222b;--ink:#eceff4;--mut:#9aa4b2;--line:#2c333f;--acc:#4fb0cf;--accink:#0b1a21;--bad:#ff8a80;--ok:#6fd49b;--warn:#fbbf24}.logo{filter:invert(1)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+#app{max-width:1100px;margin:0 auto;padding:18px 16px 70px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;font-size:19px}.brand b{font-weight:800}.brand span{color:var(--mut)}
+.logo{height:42px;width:auto;display:block}
+h1{font-size:26px;margin:2px 0 4px;letter-spacing:-.02em}
+h2{display:flex;align-items:center;gap:8px;font-size:13px;margin:24px 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+h2::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat small{display:block;color:var(--mut);font-size:12px}.stat b{font-size:20px}
+@media(max-width:560px){.stats{grid-template-columns:1fr}}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.line{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.line:nth-child(even){background:var(--alt)}.line:last-child{border-bottom:0}
+.line small{color:var(--mut);display:block;font-size:13px}
+.inl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:42px}
+input,select{flex:1 1 130px;min-width:0}
+button{cursor:pointer;background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+button.g{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.6;cursor:default}
+.sm{min-height:32px;padding:4px 10px;font-size:14px}
+.pos{color:var(--bad)}.neg{color:var(--ok)}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:1px;border:1px solid var(--line);color:var(--mut)}
+.tag.h,.tag.w{color:var(--warn)}.tag.r,.tag.t{color:var(--ok)}.tag.k{color:var(--acc)}.tag.no{color:var(--bad)}
+.lock{background:var(--alt);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14px;color:var(--mut)}
+.empty{color:var(--mut);padding:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.hint{font-size:13px;color:var(--mut);margin-top:6px}
+.center{max-width:400px;margin:40px auto}
+.center input,.center button{width:100%;margin-bottom:10px}
+.msg{color:var(--bad);min-height:18px;font-size:14px;margin:0 0 8px}
+</style></head><body><div id="app"><p class="hint" style="text-align:center;margin-top:40px">Yükleniyor…</p></div>
+<script type="module">
+const LOGO="data:image/png;base64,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";
+const CFG={apiKey:"AIzaSyD3x9JFib-ml_BL4Dd_ni5wESro5id7BMs",authDomain:"atlas-cari-43e86.firebaseapp.com",projectId:"atlas-cari-43e86",storageBucket:"atlas-cari-43e86.firebasestorage.app",messagingSenderId:"902748723167",appId:"1:902748723167:web:65100d6af9df2b048f166a"};
+const BASE="https://www.gstatic.com/firebasejs/13.4.0/";
+const ROOT=document.getElementById("app");
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a||{})){if(x.startsWith("on"))e[x]=v;else if(v!=null)e.setAttribute(x,v)}k.flat().forEach(c=>c!=null&&e.append(c.nodeType?c:String(c)));return e};
+const fmt=n=>new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY"}).format(n||0);
+const fmtD=s=>{const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"."+m[2]+"."+m[1]:String(s||"")};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const STN={h:"Hazırlanıyor",r:"Hazır",k:"Kargoda",t:"Teslim edildi"};
+const brand=()=>h("div",{class:"brand"},h("img",{class:"logo",src:LOGO,alt:""}),h("div",{},h("b",{},"Atlas Albüm")," ",h("span",{},"Cari hesabım")));
+const show=(...els)=>{ROOT.textContent="";ROOT.append(...els)};
+const note=t=>show(h("div",{class:"card center"},brand(),h("p",{},t),h("button",{class:"g",onclick:()=>Au.signOut(auth)},"Çıkış yap")));
+
+let A,Au,F;
+try{[A,Au,F]=await Promise.all([import(BASE+"firebase-app.js"),import(BASE+"firebase-auth.js"),import(BASE+"firebase-firestore.js")])}
+catch(e){show(h("div",{class:"card center"},brand(),h("p",{},"Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip sayfayı yenileyin.")));throw e}
+const app=A.initializeApp(CFG),auth=Au.getAuth(app),db=F.getFirestore(app);
+let P=null,C=null,R=[],uns=[],uns2=[],busy=false;
+const stop=()=>{uns.forEach(f=>{try{f()}catch(e){}});uns=[];stop2()};
+
+function login(){
+  const em=h("input",{type:"email",placeholder:"E-posta",autocomplete:"username"}),pw=h("input",{type:"password",placeholder:"Şifre",autocomplete:"current-password"});
+  const msg=h("p",{class:"msg"}),bt=h("button",{type:"submit"},"Giriş yap");
+  const f=h("form",{},em,pw,msg,bt);
+  f.onsubmit=async e=>{e.preventDefault();bt.disabled=true;msg.textContent="";
+    try{await Au.signInWithEmailAndPassword(auth,em.value.trim(),pw.value)}
+    catch(x){const c=x&&x.code||"";msg.textContent=c==="auth/network-request-failed"?"İnternet bağlantısı yok.":c==="auth/too-many-requests"?"Çok fazla deneme yapıldı, biraz bekleyin.":"E-posta veya şifre hatalı.";bt.disabled=false}};
+  show(h("div",{class:"card center"},h("div",{style:"margin-bottom:14px"},brand()),f,h("p",{class:"hint",style:"text-align:center"},"Şifrenizi unuttuysanız Atlas Albüm ile iletişime geçin.")));
+}
+
+const tot=c=>{const o=(c.orders||[]).reduce((s,x)=>s+(+x.qty||0)*(+x.unit||0)-(+x.discount||0),0),p=(c.payments||[]).reduce((s,x)=>s+(+x.amount||0),0);return{o,p,k:o-p}};
+
+function render(){
+  if(busy)return;
+  if(!P){return}
+  if(P.access!=="ro"&&P.access!=="full"){note("Girişiniz Atlas Albüm tarafından kapatıldı.");return}
+  if(!C){show(h("div",{class:"top"},brand()),h("p",{class:"hint"},"Cari hesabınız yükleniyor…"));return}
+  const full=P.access==="full",t=tot(C);
+  const out=[h("div",{class:"top"},brand(),h("button",{class:"g sm",onclick:()=>{if(confirm("Çıkış yapılsın mı?"))Au.signOut(auth)}},"Çıkış"))];
+  out.push(h("h1",{},C.name||P.name||""),h("div",{class:"hint",style:"margin:0 0 12px"},"Bu ekranda yalnızca kendi cari hesabınız görünür."),
+    h("div",{class:"stats"},h("div",{class:"card stat"},h("small",{},"Toplam sipariş"),h("b",{},fmt(t.o))),h("div",{class:"card stat"},h("small",{},"Ödenen"),h("b",{class:"neg"},fmt(t.p))),h("div",{class:"card stat"},h("small",{},t.k<0?"Fazla ödeme":"Kalan borç"),h("b",{class:t.k>0?"pos":"neg"},fmt(Math.abs(t.k))))));
+  if(full){
+    const PR=(P.prices||[]);
+    const it=h("select",{},...PR.map(([n,p])=>h("option",{value:n},n+" — "+fmt(p)))),q=h("input",{type:"number",min:"1",value:"1",inputmode:"numeric",style:"flex:0 0 90px"}),nt=h("input",{placeholder:"Not (çift adı, teslim tarihi…)",maxlength:"200"});
+    const ob=h("button",{onclick:async()=>{const qq=Math.max(1,Math.round(+q.value||0));if(!it.value)return;if(!confirm(it.value+" × "+qq+" siparişi Atlas Albüm'e gönderilsin mi?"))return;ob.disabled=true;
+      try{await F.addDoc(F.collection(db,"portalReq"),{cid:P.cid,uid:auth.currentUser.uid,kind:"order",date:today(),item:it.value,qty:qq,note:nt.value.trim().slice(0,200),at:Date.now()});nt.value="";q.value="1";alert("Siparişiniz Atlas Albüm'e iletildi.")}
+      catch(e){alert("Gönderilemedi ("+(e&&e.code||e)+").")}finally{ob.disabled=false}}},"Sipariş ekle");
+    out.push(h("h2",{},"Yeni sipariş"),h("div",{class:"card"},h("div",{class:"inl"},it,q,nt,ob),h("div",{class:"hint"},"Fiyatlar Atlas Albüm listesinden gelir. Kampanya ve indirimler Atlas Albüm tarafından işlenir.")));
+    const pa=h("input",{type:"number",min:"1",inputmode:"decimal",placeholder:"Tutar ₺"}),pt=h("select",{style:"flex:0 0 auto"},...["Havale","Nakit","Kredi kartı","Diğer"].map(x=>h("option",{},x))),pd=h("input",{type:"date",value:today(),style:"flex:0 0 auto"}),pn=h("input",{placeholder:"Not (ör. hangi bankadan gönderildi)",maxlength:"200"});
+    const pbt=h("button",{onclick:async()=>{const a=Math.round((+String(pa.value).replace(",","."))*100)/100;if(!(a>0)){alert("Tutar yazın.");return}if(!confirm(fmt(a)+" ödeme bildirimi gönderilsin mi?"))return;pbt.disabled=true;
+      try{await F.addDoc(F.collection(db,"portalReq"),{cid:P.cid,uid:auth.currentUser.uid,kind:"pay",date:pd.value||today(),amount:a,type:pt.value,note:pn.value.trim().slice(0,200),at:Date.now()});pa.value="";pn.value="";alert("Ödeme bildiriminiz Atlas Albüm'e iletildi. Onaylandığında borcunuzdan düşer.")}
+      catch(e){alert("Gönderilemedi ("+(e&&e.code||e)+").")}finally{pbt.disabled=false}}},"Bildir");
+    out.push(h("h2",{},"Ödeme bildir"),h("div",{class:"card"},h("div",{class:"inl"},pa,pt,pd,pn,pbt),h("div",{class:"hint"},"Bildirdiğiniz ödeme, Atlas Albüm onayladığında borcunuzdan düşer.")));
+    const W=R.filter(r=>(r.kind==="order"&&!r.state)||(r.kind==="pay"&&r.state!=="ok")).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);
+    if(W.length){const b=h("div",{class:"list"});W.forEach(r=>b.append(h("div",{class:"line"},h("div",{},h("b",{},r.kind==="order"?r.item+" × "+r.qty:fmt(r.amount)+" · "+r.type),
+      h("span",{class:"tag "+(r.state==="no"?"no":"w")},r.kind==="order"?"iletildi, işleniyor":r.state==="no"?"reddedildi":"onay bekleniyor"),h("small",{},fmtD(r.date)+(r.note?" · "+r.note:""))))));out.push(h("h2",{},"Gönderdikleriniz"),b)}
+  }else out.push(h("div",{class:"lock"},"🔒 Bu hesap sadece görüntüleme içindir. Sipariş veya ödeme için Atlas Albüm ile iletişime geçin."));
+  const ol=h("div",{class:"list"}),os=[...(C.orders||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  if(!os.length)ol.append(h("div",{class:"empty"},"Sipariş yok."));
+  os.forEach(o=>{const st=/^İndirim/.test(o.item)?null:(o.st||"r"),tes=Math.min(Math.max(+o.tes||0,0),+o.qty||0);
+    ol.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),st?h("span",{class:"tag "+st},STN[st]||st):null,tes?h("span",{class:"tag k"},tes+" teslim · "+((+o.qty||0)-tes)+" kalan"):null,
+      h("small",{},fmtD(o.date)+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.note?" · "+o.note:""))),h("b",{},fmt((+o.qty||0)*(+o.unit||0)-(+o.discount||0)))))});
+  const pl=h("div",{class:"list"}),ps=[...(C.payments||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  if(!ps.length)pl.append(h("div",{class:"empty"},"Ödeme yok."));
+  ps.forEach(p=>pl.append(h("div",{class:"line"},h("div",{},h("b",{},p.type||"Ödeme"),h("small",{},fmtD(p.date)+(p.note?" · "+p.note:""))),h("b",{class:"neg"},fmt(p.amount)))));
+  out.push(h("div",{class:"grid2"},h("div",{},h("h2",{},"Siparişlerim"),ol),h("div",{},h("h2",{},"Ödemelerim"),pl)));
+  out.push(h("p",{class:"hint",style:"margin-top:20px"},"Şifrenizi değiştirmek için Atlas Albüm ile iletişime geçin."));
+  const y=scrollY;const ae=document.activeElement;if(ae&&ROOT.contains(ae)&&(ae.tagName==="INPUT"||ae.tagName==="SELECT")&&ae.value)return; // yazarken ekranı yenileme
+  show(...out);scrollTo(0,y);
+}
+
+Au.onAuthStateChanged(auth,async u=>{
+  stop();P=null;C=null;R=[];
+  if(!u){login();return}
+  show(h("p",{class:"hint",style:"text-align:center;margin-top:40px"},"Yükleniyor…"));
+  let d;try{d=await F.getDoc(F.doc(db,"portal",u.uid))}catch(e){note("Bu hesap için cari girişi tanımlı değil.");return}
+  if(!d.exists()){note("Bu hesap için cari girişi tanımlı değil.");return}
+  uns.push(F.onSnapshot(F.doc(db,"portal",u.uid),s=>{
+    const old=P;P=s.exists()?s.data():{access:"off"};
+    if(!old||old.access!==P.access){stop2();if(P.access==="ro"||P.access==="full")listen(u)}
+    render()},()=>note("Girişiniz Atlas Albüm tarafından kapatıldı.")));
+});
+const stop2=()=>{uns2.forEach(f=>{try{f()}catch(e){}});uns2=[];C=null;R=[]};
+function listen(u){
+  uns2.push(F.onSnapshot(F.doc(db,"customers",P.cid),s=>{try{C=s.exists()?JSON.parse(s.data().j):{name:P.name,orders:[],payments:[]}}catch(e){C={name:P.name,orders:[],payments:[]}}render()},e=>{if(e&&e.code==="permission-denied")note("Girişiniz Atlas Albüm tarafından kapatıldı.");else console.warn(e)}));
+  if(P.access==="full")uns2.push(F.onSnapshot(F.query(F.collection(db,"portalReq"),F.where("uid","==",u.uid)),s=>{R=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>console.warn("req",e&&e.code)));
+}
+</script></body></html>
