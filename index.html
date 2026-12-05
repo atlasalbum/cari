@@ -684,7 +684,7 @@ function detail(c){
   const ob=h("div",{class:"card",style:"margin-top:8px"});
   const os=ordView(c);
   if(!os.length)ob.append(h("div",{class:"empty"},"Sipariş yok."));
-  os.forEach((o,i)=>ob.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),stBadge(c,o),tesInfo(o),stOf(o)==="h"?dueBadge(o.date):null,o.site?h("span",{class:"due"},"🌐 site"):null,o.by==="f"?h("span",{class:"due",style:"color:var(--acc)"},o.album?"📸 fotoğrafçı albüm gönderdi":"📱 fotoğrafçı ekledi"):null,o.drive?h("a",{class:"due",href:o.drive,target:"_blank",rel:"noopener",style:"color:var(--acc);text-decoration:none"},"📁 Sayfalar (Drive)"):null,(o.ship||o.addr)?h("button",{class:"due",style:"cursor:pointer;border:0;font:inherit;font-size:inherit",title:"10x15 kargo etiketi yazdır",onclick:()=>pLabel(c,o)},"📦 Kargo etiketi"):null,o.cover?h("button",{class:"due",style:"cursor:pointer;border:0;font:inherit;font-size:inherit",onclick:()=>pCover(o)},"🏷 Kapak bilgisi"):null,h("small",{},o.date+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.promo?" · "+o.promo:"")+(o.note?" · "+o.note:""))),h("div",{class:"inl"},h("b",{},fmt(amt(o))),(+o.qty||0)>1&&(stOf(o)==="h"||tesOf(o)>0)?h("button",{class:"g sm",title:"Bu siparişin bir kısmını teslim edildi olarak işaretle",onclick:()=>tesDlg(c,o)},"Teslim ekle"):null,h("button",{class:"g sm",onclick:()=>editOrder(c,o)},"Düzenle"),arm("Sil",()=>{trashPush("o",c,o);c.orders=c.orders.filter(x=>x.id!==o.id);save(c)})))));
+  os.forEach((o,i)=>ob.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),stBadge(c,o),tesInfo(o),stOf(o)==="h"?dueBadge(o.date):null,o.site?h("span",{class:"due"},"🌐 site"):null,o.by==="f"?h("span",{class:"due",style:"color:var(--acc)"},o.album?"📸 fotoğrafçı albüm gönderdi":"📱 fotoğrafçı ekledi"):null,o.drive?h("a",{class:"due",href:o.drive,target:"_blank",rel:"noopener",style:"color:var(--acc);text-decoration:none"},"📁 Sayfalar (Drive)"):null,(o.ship||o.addr)?h("button",{class:"due",style:"cursor:pointer;border:0;font:inherit;font-size:inherit",title:"10x15 kargo etiketi yazdır",onclick:()=>pLabel(c,o)},"📦 Kargo etiketi"):null,o.cover?h("button",{class:"due",style:"cursor:pointer;border:0;font:inherit;font-size:inherit",onclick:e=>pCover(o,e.currentTarget)},"🏷 Kapak bilgisi"):null,h("small",{},o.date+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.promo?" · "+o.promo:"")+(o.note?" · "+o.note:""))),h("div",{class:"inl"},h("b",{},fmt(amt(o))),(+o.qty||0)>1&&(stOf(o)==="h"||tesOf(o)>0)?h("button",{class:"g sm",title:"Bu siparişin bir kısmını teslim edildi olarak işaretle",onclick:()=>tesDlg(c,o)},"Teslim ekle"):null,h("button",{class:"g sm",onclick:()=>editOrder(c,o)},"Düzenle"),arm("Sil",()=>{trashPush("o",c,o);c.orders=c.orders.filter(x=>x.id!==o.id);save(c)})))));
   app.append(ob);
   const pd=h("input",{type:"date",value:today()}),pa=h("input",{placeholder:"Tutar (TL)"}),pt=h("select");PAY.forEach(x=>pt.append(h("option",{value:x},x)));
   const pn=h("input",{placeholder:"Not (isteğe bağlı)"});
@@ -1220,15 +1220,7 @@ function pBanner(){const w=h("div",{},pNotifCard(),pAlbBanner(),pBanner1());retu
 const pEsc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const SPAYN={alici:"ALICI ÖDEMELİ",gonderici:"GÖNDERİCİ ÖDEMELİ"};
 window.pSpaySet=(cid,oid,v)=>{const c=customers.find(x=>x.id===cid);if(!c)return;const o=(c.orders||[]).find(x=>x.id===oid);if(!o||o.spay===v)return;o.spay=v;persist();if(cur===cid)render()};
-function pLabel(c,o){
-  if(!o.spay){
-    const pick=v=>{m.remove();window.pSpaySet(c.id,o.id,v);pLabelOpen(c,o)};
-    const m=h("div",{class:"mdl",onclick:e=>{if(e.target===m)m.remove()}},h("div",{class:"card",style:"max-width:420px;width:100%"},
-      h("b",{style:"font-size:18px"},"📦 Kargo ücreti kim tarafından ödenecek?"),
-      h("div",{class:"inl",style:"margin-top:14px"},h("button",{style:"flex:1;min-height:56px;font-size:16px",onclick:()=>pick("alici")},"Alıcı ödemeli"),h("button",{style:"flex:1;min-height:56px;font-size:16px",onclick:()=>pick("gonderici")},"Gönderici ödemeli")),
-      h("button",{class:"g sm",style:"margin-top:12px",onclick:()=>m.remove()},"Vazgeç")));
-    document.body.append(m);return}
-  pLabelOpen(c,o)}
+function pLabel(c,o){pLabelOpen(c,o)}
 function pLabelOpen(c,o){
   const s=o.ship||{n:"",t:"",a:o.addr||""};
   const w=window.open("","_blank","width=520,height=820");if(!w){alert("Açılır pencere engellendi. Tarayıcıda bu site için açılır pencerelere izin verin.");return}
@@ -1250,20 +1242,12 @@ function pLabelOpen(c,o){
   'if(full){var L=D.a.split(/\\n/);$("rn").textContent=L[0];$("rt").style.display="none";$("ra").textContent=L.slice(1).join("\\n");$("ra").style.fontSize="14pt"}else{$("rn").textContent=D.n;$("rt").textContent=D.t?"Tel: "+D.t:"";$("ra").textContent=D.a}'+
   ';$("in").textContent=D.info;'+
   'function set(v){D.spay=v;$("pp").textContent=v==="alici"?"ALICI ÖDEMELİ":v==="gonderici"?"GÖNDERİCİ ÖDEMELİ":"";$("pp").style.display=v?"":"none";$("ba").className=v==="alici"?"on":"";$("bg").className=v==="gonderici"?"on":"";try{window.opener&&window.opener.pSpaySet&&window.opener.pSpaySet(D.cid,D.oid,v)}catch(e){}}'+
-  '$("ba").onclick=function(){set("alici")};$("bg").onclick=function(){set("gonderici")};$("bp").onclick=function(){window.print()};set(D.spay);'+
+  '$("ba").onclick=function(){set("alici")};$("bg").onclick=function(){set("gonderici")};$("bp").onclick=function(){if(!D.spay){alert("Önce Alıcı ödemeli ya da Gönderici ödemeli seçin.");return}window.print()};set(D.spay);'+
   'window.onload=function(){if(D.spay)setTimeout(function(){window.print()},300)}<\/script></body></html>');
   w.document.close()}
-function pCover(o){
-  const row=(lbl,val)=>{const v=h("div",{style:"font-size:22px;font-weight:700;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;margin-top:6px;user-select:all",title:"Kopyalamak için tıklayın"},val);
-    const ok=h("small",{class:"neg",style:"margin-left:8px"});
-    v.onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(val):Promise.reject()).then(()=>{ok.textContent="✓ Kopyalandı";setTimeout(()=>ok.textContent="",1800)}).catch(()=>{const r=document.createRange();r.selectNodeContents(v);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.execCommand("copy");ok.textContent="✓ Kopyalandı"})};
-    return h("div",{style:"margin-top:14px"},h("small",{class:"mut"},lbl),ok,v)};
-  const m=h("div",{class:"mdl",onclick:e=>{if(e.target===m)m.remove()}},h("div",{class:"card",style:"max-width:460px;width:100%"},
-    h("div",{style:"display:flex;justify-content:space-between;align-items:center"},h("b",{style:"font-size:18px"},"🏷 Kapak bilgisi"),h("button",{class:"g sm",onclick:()=>m.remove()},"Kapat")),
-    h("div",{class:"mut",style:"font-size:13px;margin-top:4px"},"Kopyalamak için yazının üstüne tıklayın."),
-    row("Kapak bilgisi",o.cover||""),o.cdate?row("Kapak tarihi",o.cdate):null,row("Sipariş tarihi",fmtD(o.date)),
-    h("div",{class:"mut",style:"font-size:13px;margin-top:12px"},o.item+(o.note?" · "+o.note:""))));
-  document.body.append(m)}
+function pCover(o,btn){const val=o.cover||"";
+  const done=()=>{if(btn){const t=btn.textContent;btn.textContent="✓ Kopyalandı";setTimeout(()=>btn.textContent=t,1500)}pToast("Kopyalandı: "+val)};
+  (navigator.clipboard?navigator.clipboard.writeText(val):Promise.reject()).then(done).catch(()=>{const ta=document.createElement("textarea");ta.value=val;document.body.append(ta);ta.select();try{document.execCommand("copy");done()}catch(e){prompt("Kopyalayın:",val)}ta.remove()})}
 function pAlbBanner(){
   const L=PREQ.filter(r=>r.kind==="album"&&r.state==="merged"&&!r.seen).sort((a,b)=>(b.at||0)-(a.at||0));if(!L.length)return null;
   const nm=r=>(customers.find(c=>c.id===r.cid)||{}).name||"Fotoğrafçı";
