@@ -88,7 +88,7 @@ function render(){
     h("div",{class:"stats"},h("div",{class:"card stat"},h("small",{},"Toplam sipariş"),h("b",{},fmt(t.o))),h("div",{class:"card stat"},h("small",{},"Ödenen"),h("b",{class:"neg"},fmt(t.p))),h("div",{class:"card stat"},h("small",{},t.k<0?"Fazla ödeme":"Kalan borç"),h("b",{class:t.k>0?"pos":"neg"},fmt(Math.abs(t.k))))));
   if(full){
     const PR=(P.prices||[]);
-    const it=h("select",{},...PR.map(([n,p])=>h("option",{value:n},n+" — "+fmt(p)))),q=h("input",{type:"number",min:"1",value:"1",inputmode:"numeric",style:"flex:0 0 90px"}),nt=h("input",{placeholder:"Not (çift adı, teslim tarihi…)",maxlength:"200"});
+    const it=h("select",{},...PR.map(x=>Array.isArray(x)?{n:x[0],p:x[1]}:x).map(({n,p})=>h("option",{value:n},n+" — "+fmt(p)))),q=h("input",{type:"number",min:"1",value:"1",inputmode:"numeric",style:"flex:0 0 90px"}),nt=h("input",{placeholder:"Not (çift adı, teslim tarihi…)",maxlength:"200"});
     const ob=h("button",{onclick:async()=>{const qq=Math.max(1,Math.round(+q.value||0));if(!it.value)return;if(!confirm(it.value+" × "+qq+" siparişi Atlas Albüm'e gönderilsin mi?"))return;ob.disabled=true;
       try{await F.addDoc(F.collection(db,"portalReq"),{cid:P.cid,uid:auth.currentUser.uid,kind:"order",date:today(),item:it.value,qty:qq,note:nt.value.trim().slice(0,200),at:Date.now()});nt.value="";q.value="1";alert("Siparişiniz Atlas Albüm'e iletildi.")}
       catch(e){alert("Gönderilemedi ("+(e&&e.code||e)+").")}finally{ob.disabled=false}}},"Sipariş ekle");

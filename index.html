@@ -1163,7 +1163,7 @@ const pOf=cid=>PORTAL.find(p=>p.cid===cid);
 const pPend=cid=>PREQ.filter(r=>r.kind==="pay"&&!r.state&&(!cid||r.cid===cid));
 const ACN={ro:"Sadece görüntüleme",full:"Tam yetki",off:"Kapalı"};
 function pSafeSet(r){PSAFE=r?{ok:!!r.ok,leak:!!r.leak,own:!!r.own,at:Date.now()}:null;try{localStorage.setItem(K+".psafe",JSON.stringify(PSAFE))}catch(e){}}
-function pPrices(c){return itemsFor(c).filter(([n])=>!/^İndirim/.test(n)).map(([n,p])=>[n,+p||0])}
+function pPrices(c){return itemsFor(c).filter(([n])=>!/^İndirim/.test(n)).map(([n,p])=>({n,p:+p||0}))}
 function pSync(){if(!window.__portalUpd)return;PORTAL.forEach(p=>{const c=customers.find(x=>x.id===p.cid);if(!c)return;const pr=pPrices(c);if(JSON.stringify(pr)!==JSON.stringify(p.prices||[])||p.name!==c.name)window.__portalUpd(p.id,{prices:pr,name:c.name})})}
 function pMerge(){
   if(!window.__cloudReady||!window.__cloudReady()){clearTimeout(pMerge.t);pMerge.t=setTimeout(pMerge,1500);return}
