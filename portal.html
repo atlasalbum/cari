@@ -89,6 +89,8 @@ function login(){
 
 const tot=c=>{const o=(c.orders||[]).reduce((s,x)=>s+(+x.qty||0)*(+x.unit||0)-(+x.discount||0),0),p=(c.payments||[]).reduce((s,x)=>s+(+x.amount||0),0);return{o,p,k:o-p}};
 
+const campCard=()=>{const CM=Array.isArray(P.camps)?P.camps:[];return h("div",{class:"card",style:"margin-top:12px"},h("b",{},"🎁 Kampanyalarınız"),CM.length?h("div",{},...CM.map(x=>h("div",{class:"line"},h("div",{},h("b",{},x.n),h("small",{},x.d))))):h("div",{class:"hint",style:"margin:6px 0 0"},"Şu an size tanımlı bir kampanya yok."),h("div",{class:"hint",style:"margin:6px 0 0"},"Kampanyalar Atlas Albüm tarafından belirlenir ve siparişiniz onaylandığında otomatik uygulanır."))};
+
 function render(){
   if(busy)return;
   if(!P){return}
@@ -98,7 +100,6 @@ function render(){
   const out=[h("div",{class:"top"},brand(),h("button",{class:"g sm",onclick:()=>{if(confirm("Çıkış yapılsın mı?"))Au.signOut(auth)}},"Çıkış"))];
   out.push(h("h1",{},C.name||P.name||""),h("div",{class:"hint",style:"margin:0 0 12px"},"Bu ekranda yalnızca kendi cari hesabınız görünür."),
     h("div",{class:"stats"},h("div",{class:"card stat"},h("small",{},"Toplam sipariş"),h("b",{},fmt(t.o))),h("div",{class:"card stat"},h("small",{},"Ödenen"),h("b",{class:"neg"},fmt(t.p))),h("div",{class:"card stat"},h("small",{},t.k<0?"Fazla ödeme":"Kalan borç"),h("b",{class:t.k>0?"pos":"neg"},fmt(Math.abs(t.k))))));
-  {const CM=Array.isArray(P.camps)?P.camps:[];out.push(h("div",{class:"card",style:"margin-top:12px"},h("b",{},"🎁 Kampanyalarınız"),CM.length?h("div",{},...CM.map(x=>h("div",{class:"line"},h("div",{},h("b",{},x.n),h("small",{},x.d))))):h("div",{class:"hint",style:"margin:6px 0 0"},"Şu an size tanımlı bir kampanya yok."),h("div",{class:"hint",style:"margin:6px 0 0"},"Kampanyalar Atlas Albüm tarafından belirlenir ve siparişiniz onaylandığında otomatik uygulanır.")))}
   if(full||part){
     out.push(h("div",{class:"card",style:"margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"},h("div",{style:"flex:1;min-width:200px"},h("b",{style:"font-size:17px"},"📸 Albüm gönder"),h("div",{class:"hint",style:"margin-top:2px"},"Ebat, kapak yazısı, kargo bilgileri ve sayfaları tek ekranda gönderin.")),h("button",{onclick:()=>albumDlg()},"Albüm gönder")));
     const PR=(P.prices||[]);
@@ -107,6 +108,7 @@ function render(){
       try{await F.addDoc(F.collection(db,"portalReq"),{cid:P.cid,uid:auth.currentUser.uid,kind:"order",date:today(),item:it.value,qty:qq,note:nt.value.trim().slice(0,200),at:Date.now()});nt.value="";q.value="1";alert("Siparişiniz Atlas Albüm'e iletildi. Onaylandığında hazırlanmaya başlar.")}
       catch(e){alert("Gönderilemedi ("+(e&&e.code||e)+").")}finally{ob.disabled=false}}},"Sipariş ekle");
     out.push(h("h2",{},"Yeni sipariş"),h("div",{class:"card"},h("div",{class:"inl"},it,q,nt,ob),h("div",{class:"hint"},"Fiyatlar Atlas Albüm listesinden gelir. Siparişiniz Atlas Albüm onayladıktan sonra hazırlanmaya başlar; size tanımlı kampanyalar onayda uygulanır ve siparişinizde görünür.")));
+    out.push(campCard());
     if(full){const pa=h("input",{type:"number",min:"1",inputmode:"decimal",placeholder:"Tutar ₺"}),pt=h("select",{style:"flex:0 0 auto"},...["Havale","Nakit","Kredi kartı","Diğer"].map(x=>h("option",{},x))),pd=h("input",{type:"date",value:today(),style:"flex:0 0 auto"}),pn=h("input",{placeholder:"Not (ör. hangi bankadan gönderildi)",maxlength:"200"});
     const pbt=h("button",{onclick:async()=>{const a=Math.round((+String(pa.value).replace(",","."))*100)/100;if(!(a>0)){alert("Tutar yazın.");return}if(a>=1000000){alert("Tutar çok yüksek görünüyor, kontrol edin.");return}if(!confirm(fmt(a)+" ödeme bildirimi gönderilsin mi?"))return;pbt.disabled=true;
       try{await F.addDoc(F.collection(db,"portalReq"),{cid:P.cid,uid:auth.currentUser.uid,kind:"pay",date:/^\d{4}-\d{2}-\d{2}$/.test(pd.value)?pd.value:today(),amount:a,type:pt.value,note:pn.value.trim().slice(0,200),at:Date.now()});pa.value="";pn.value="";alert("Ödeme bildiriminiz Atlas Albüm'e iletildi. Onaylandığında borcunuzdan düşer.")}
@@ -115,7 +117,7 @@ function render(){
     const W=R.filter(r=>((r.kind==="order"||r.kind==="album")&&(!r.state||r.state==="bad"||r.state==="no"))||(r.kind==="pay"&&r.state!=="ok")).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);
     if(W.length){const b=h("div",{class:"list"});W.forEach(r=>b.append(h("div",{class:"line"},h("div",{},h("b",{},r.kind==="album"?"📸 "+r.item+" albüm":r.kind==="order"?r.item+" × "+r.qty:fmt(r.amount)+" · "+r.type),
       h("span",{class:"tag "+(r.state==="no"||r.state==="bad"?"no":"w")},r.state==="bad"?"işlenemedi, Atlas Albüm ile görüşün":r.state==="no"?"reddedildi":"onay bekliyor"),h("small",{},fmtD(r.date)+(r.note?" · "+r.note:""))))));out.push(h("h2",{},"Gönderdikleriniz"),b)}
-  }else out.push(h("div",{class:"lock"},"🔒 Bu hesap sadece görüntüleme içindir. Sipariş için Atlas Albüm ile iletişime geçin."));
+  }else out.push(h("div",{class:"lock"},"🔒 Bu hesap sadece görüntüleme içindir. Sipariş için Atlas Albüm ile iletişime geçin."),campCard());
   const ol=h("div",{class:"list"}),os=[...(C.orders||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   if(!os.length)ol.append(h("div",{class:"empty"},"Sipariş yok."));
   os.forEach(o=>{const st=/^İndirim/.test(o.item)?null:(o.st||"r"),tes=Math.min(Math.max(+o.tes||0,0),+o.qty||0);
