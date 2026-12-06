@@ -91,6 +91,9 @@ const tot=c=>{const o=(c.orders||[]).reduce((s,x)=>s+(+x.qty||0)*(+x.unit||0)-(+
 
 const campCard=()=>{const CM=Array.isArray(P.camps)?P.camps:[];return h("div",{class:"card",style:"margin-top:12px"},h("b",{style:"font-size:17px"},"🎁 Kampanyalarınız"),CM.length?h("div",{},...CM.map(x=>h("div",{style:"margin-top:12px"},h("div",{style:"font-size:16px;font-weight:700"},x.n),x.d?h("div",{style:"font-size:15px;margin-top:4px;line-height:1.45"},x.d):null))):h("div",{style:"font-size:15px;margin-top:8px"},"Şu an size tanımlı bir kampanya yok."))};
 
+function giftBadge(o){let n=0;if(/\(hediye\)$/.test(o.item||""))n=+o.qty||0;else{const m=/(\d+) adet hediye/.exec(o.promo||"");if(m)n=+m[1]}
+  if(!n)return null;const all=n>=(+o.qty||0);
+  return h("span",{title:o.promo||"Kampanya hediyesi",style:"display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#e8f7ec;color:#137a35;border:1px solid #9ad7ab;vertical-align:middle"},"🎁 "+(all?"HEDİYE":n+" adet hediye"))}
 function render(){
   if(busy)return;
   if(!P){return}
@@ -120,7 +123,7 @@ function render(){
   const ol=h("div",{class:"list"}),os=[...(C.orders||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   if(!os.length)ol.append(h("div",{class:"empty"},"Sipariş yok."));
   os.forEach(o=>{const st=/^İndirim/.test(o.item)?null:(o.st||"r"),tes=Math.min(Math.max(+o.tes||0,0),+o.qty||0);
-    ol.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),st?h("span",{class:"tag "+st},STN[st]||st):null,tes?h("span",{class:"tag k"},tes+" teslim · "+((+o.qty||0)-tes)+" kalan"):null,
+    ol.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),giftBadge(o),st?h("span",{class:"tag "+st},STN[st]||st):null,tes?h("span",{class:"tag k"},tes+" teslim · "+((+o.qty||0)-tes)+" kalan"):null,
       o.promo?h("small",{style:"color:var(--acc,#0a7)"},"🎁 Kampanya uygulandı: "+o.promo):null,h("small",{},fmtD(o.date)+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.note?" · "+o.note:""))),h("b",{},fmt((+o.qty||0)*(+o.unit||0)-(+o.discount||0)))))});
   const pl=h("div",{class:"list"}),ps=[...(C.payments||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   if(!ps.length)pl.append(h("div",{class:"empty"},"Ödeme yok."));
