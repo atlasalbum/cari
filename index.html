@@ -683,7 +683,7 @@ function detail(c){
   PR(c).forEach((r,i)=>{if(RT(r)!=="free")return;const st=dr.fr[i]||(dr.fr[i]={on:false,amt:""});const cb=h("input",{type:"checkbox",style:"flex:none;min-height:0;width:18px;padding:0"});cb.checked=st.on;const ai=h("input",{inputmode:"decimal",placeholder:"Tutar (TL)",value:st.amt,style:"max-width:130px;text-align:right"});frIn[i]=ai;cb.onchange=()=>{st.on=cb.checked;calc()};ai.oninput=()=>{st.amt=ai.value;calc()};frBox.append(h("label",{class:"inl",style:"margin-top:8px"},cb,h("b",{},r.name||"Serbest kampanya"),ai))});
   calc();
   const sv=h("button",{onclick:()=>{const P=mkPlan(),d=dt.value||today();const add=P.lines.map(l=>{const o={id:uid(),date:d,item:l.item,qty:l.qty,unit:l.unit,discount:l.discount||0};if(l.promo)o.promo=l.promo;if(!/^İndirim/.test(l.item))o.st=/^Tasarım/i.test(l.item)?"r":"h";return o});if(!add.length)return;draft=null;c.orders=[...(c.orders||[]),...add];save(c)}},"Siparişi kaydet");
-  window.__sv=()=>sv.onclick();grid.append(h("div",{class:"card",style:"margin-top:10px"},h("b",{},"Kampanya"),h("label",{class:"inl mut",style:"margin-top:8px;font-size:13px"},kc,"Kampanyaları bu siparişte uygula"+(PR(c).some(r=>RT(r)!=="free")?" ("+PR(c).filter(r=>RT(r)!=="free").map(promoLabel).join("; ")+")":" (tanımlı kampanya yok)")),frBox,h("div",{class:"mut",style:"font-size:13px;margin-top:4px"},"Bu müşteriye hangi kampanyaların uygulanacağı, müşteri sayfasındaki «Müşteri için uygulanan kampanyalar» bölümünden seçilir. Kutuyu kapatırsanız yalnızca bu siparişte kampanya uygulanmaz."),h("div",{class:"mut",style:"font-size:13px;margin-top:6px"},info),h("button",{class:"g sm",style:"margin-top:8px",onclick:()=>leave(()=>{cur=null;tab="list";kopen=true;render();scrollTo(0,document.body.scrollHeight)})},"Genel kampanya ayarları (tüm müşterileri etkiler)")),gf,h("div",{class:"inl",style:"margin-top:10px"},h("span",{class:"mut"},"Toplam:"),tot,sv));
+  window.__sv=()=>sv.onclick();grid.append(gf,h("div",{class:"inl",style:"margin-top:10px"},h("span",{class:"mut"},"Toplam:"),tot,sv));
   app.append(h("h2",{},"Sipariş ekle"),grid);
   app=R;app.append(h("h2",{},"Verilen siparişler"));
   const ob=h("div",{class:"card",style:"margin-top:8px"});
@@ -699,9 +699,8 @@ function detail(c){
   if(!ps.length)pb.append(h("div",{class:"empty"},"Tahsilat yok."));
   ps.forEach(p=>pb.append(h("div",{class:"line"},h("div",{},h("b",{},p.type),p.by==="f"?h("span",{class:"due",style:"color:var(--acc)"},"📱 fotoğrafçı bildirdi"):null,h("small",{},p.date+(p.note?" · "+p.note:""))),h("div",{class:"inl"},h("b",{class:"neg"},fmt(p.amount)),h("button",{class:"g sm",onclick:()=>editPay(c,p)},"Düzenle"),arm("Sil",()=>{trashPush("p",c,p);c.payments=c.payments.filter(x=>x.id!==p.id);save(c)})))));
   app.append(pb);archList(c);
-  const L2=h("div",{class:"col"}),R2=h("div",{class:"col"});
-  app=L2;custPrices(c);app=R2;custPromos(c);
-  app=ROOT;ROOT.append(h("div",{class:"cols"},L,R),h("div",{class:"cols"},L2,R2),h("div",{class:"cols"},h("div",{class:"col"},pAccEl(c)),h("div",{class:"col"})));
+  app=L;custPrices(c);custPromos(c);L.append(pAccEl(c));
+  app=ROOT;ROOT.append(h("div",{class:"cols"},L,R));
 }
 const CT=[["bxg","N al, M hediye (5+1, 6+1 gibi)"],["pct","Yüzde indirim (adet şartlı)"],["amt","Adet başına TL indirim"],["fix","Özel birim fiyat (adet şartlı)"],["tot","Sipariş tutarına göre indirim"],["free","Serbest kampanya (tutarı elle girilir)"]];
 const CFG={
