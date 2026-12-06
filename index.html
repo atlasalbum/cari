@@ -211,7 +211,7 @@ function bkUI(){
     else{
       el.style.display="";el.className=bkState==="ok"?"ok":bkState==="off"?"":"bad";
       el.textContent=bkState==="ok"?(bkTime?"Yedek: "+hhmm(bkTime)+" ✓":"Otomatik yedek açık ✓"):bkState==="off"?"Otomatik yedek kapalı · klasör seç":bkState==="perm"?"Yedeği başlatmak için tıkla":"Yedek alınamadı · klasörü seç";
-      el.title=bkDirName;el.onclick=()=>{bkState==="perm"?bkAllow():bkPick()};
+      el.title=bkDirName+(bkState==="err"&&bkErr?" · Hata: "+bkErr+(bkRetry&&bkRetry<6?" · otomatik tekrar deneniyor":""):"");el.onclick=()=>{bkState==="perm"?bkAllow():bkPick()};
     }
   }
   const t=document.getElementById("bks");if(t)t.textContent=bkText();
@@ -248,7 +248,7 @@ window.__cloudApply=function(cs,st){
 };
 /* ===== /BULUT SENKRON KÖPRÜSÜ ===== */
 function bkNow(){if(window.__EXE||bkState!=="ok"||!bkDir)return;bkQ=bkQ.then(bkWrite).catch(()=>{})}
-let bkLastSnap=0,bkLastBody="";const BK_SNAP=120,SNAP_GAP=10*60*1000;
+let bkLastSnap=0,bkLastBody="",bkRetry=0,bkRetryT=null;const BK_SNAP=120,SNAP_GAP=10*60*1000;
 async function bkWrite(){
   try{
     if(!customers.length)return;
@@ -265,9 +265,14 @@ async function bkWrite(){
     days.sort();snaps.sort();
     while(days.length>BK_KEEP)await bkDir.removeEntry(days.shift());
     while(snaps.length>BK_SNAP)await bkDir.removeEntry(snaps.shift());
-    bkTime=d;bkState="ok";
+    bkTime=d;bkState="ok";bkRetry=0;bkErr="";
     try{localStorage.setItem(K+".bk",localDay())}catch(e){}
-  }catch(e){bkState=e&&e.name==="NotAllowedError"?"perm":"err"}
+  }catch(e){
+    if(e&&e.name==="NotAllowedError")bkState="perm";
+    else{bkState="err";bkErr=String((e&&(e.name+(e.message?": "+e.message:"")))||"hata").slice(0,160);
+      /* Drive eşitlemesi dosyayı anlık kilitleyebilir: kendiliğinden tekrar dene */
+      if(bkDir&&bkRetry<6){bkRetry++;clearTimeout(bkRetryT);bkRetryT=setTimeout(()=>{if(bkState==="err"&&bkDir){bkState="ok";bkQ=bkQ.then(bkWrite).catch(()=>{})}},8000*bkRetry)}}
+  }
   bkUI();
 }
 
