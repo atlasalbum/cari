@@ -89,7 +89,7 @@ function login(){
 
 const tot=c=>{const o=(c.orders||[]).reduce((s,x)=>s+(+x.qty||0)*(+x.unit||0)-(+x.discount||0),0),p=(c.payments||[]).reduce((s,x)=>s+(+x.amount||0),0);return{o,p,k:o-p}};
 
-const campCard=()=>{const CM=Array.isArray(P.camps)?P.camps:[];return h("div",{class:"card",style:"margin-top:12px"},h("b",{},"🎁 Kampanyalarınız"),CM.length?h("div",{},...CM.map(x=>h("div",{class:"line"},h("div",{},h("b",{},x.n),h("small",{},x.d))))):h("div",{class:"hint",style:"margin:6px 0 0"},"Şu an size tanımlı bir kampanya yok."),h("div",{class:"hint",style:"margin:6px 0 0"},"Kampanyalar Atlas Albüm tarafından belirlenir ve siparişiniz onaylandığında otomatik uygulanır."))};
+const campCard=()=>{const CM=Array.isArray(P.camps)?P.camps:[];return h("div",{class:"card",style:"margin-top:12px"},h("b",{style:"font-size:17px"},"🎁 Kampanyalarınız"),CM.length?h("div",{},...CM.map(x=>h("div",{style:"margin-top:12px"},h("div",{style:"font-size:16px;font-weight:700"},x.n),x.d?h("div",{style:"font-size:15px;margin-top:4px;line-height:1.45"},x.d):null))):h("div",{style:"font-size:15px;margin-top:8px"},"Şu an size tanımlı bir kampanya yok."))};
 
 function render(){
   if(busy)return;
