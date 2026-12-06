@@ -98,6 +98,7 @@ function render(){
   const out=[h("div",{class:"top"},brand(),h("button",{class:"g sm",onclick:()=>{if(confirm("Çıkış yapılsın mı?"))Au.signOut(auth)}},"Çıkış"))];
   out.push(h("h1",{},C.name||P.name||""),h("div",{class:"hint",style:"margin:0 0 12px"},"Bu ekranda yalnızca kendi cari hesabınız görünür."),
     h("div",{class:"stats"},h("div",{class:"card stat"},h("small",{},"Toplam sipariş"),h("b",{},fmt(t.o))),h("div",{class:"card stat"},h("small",{},"Ödenen"),h("b",{class:"neg"},fmt(t.p))),h("div",{class:"card stat"},h("small",{},t.k<0?"Fazla ödeme":"Kalan borç"),h("b",{class:t.k>0?"pos":"neg"},fmt(Math.abs(t.k))))));
+  {const CM=Array.isArray(P.camps)?P.camps:[];out.push(h("div",{class:"card",style:"margin-top:12px"},h("b",{},"🎁 Kampanyalarınız"),CM.length?h("div",{},...CM.map(x=>h("div",{class:"line"},h("div",{},h("b",{},x.n),h("small",{},x.d))))):h("div",{class:"hint",style:"margin:6px 0 0"},"Şu an size tanımlı bir kampanya yok."),h("div",{class:"hint",style:"margin:6px 0 0"},"Kampanyalar Atlas Albüm tarafından belirlenir ve siparişiniz onaylandığında otomatik uygulanır.")))}
   if(full||part){
     out.push(h("div",{class:"card",style:"margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"},h("div",{style:"flex:1;min-width:200px"},h("b",{style:"font-size:17px"},"📸 Albüm gönder"),h("div",{class:"hint",style:"margin-top:2px"},"Ebat, kapak yazısı, kargo bilgileri ve sayfaları tek ekranda gönderin.")),h("button",{onclick:()=>albumDlg()},"Albüm gönder")));
     const PR=(P.prices||[]);
