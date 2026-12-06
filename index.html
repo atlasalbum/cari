@@ -315,12 +315,15 @@ const webY=x=>+String(x.date||"").slice(0,4),webM=x=>+String(x.date||"").slice(5
 try{const a=JSON.parse(localStorage.getItem(K+".prices"));if(Array.isArray(a)&&a.length)PRICES=a}catch(e){}
 try{const g=JSON.parse(localStorage.getItem(K+".gone"));if(g&&g.o&&g.p)gone=g}catch(e){}
 let promos=[{all:true,except:["Tasarım ücreti"],buy:5,free:1}],kopen=false;
-function normP(a){return a.map(r=>(r.type&&r.type!=="bxg")||r.items||r.all?r:{items:[r.item],buy:r.buy,free:r.free})}
+const pHash=(r,nn)=>{const t=JSON.stringify(Object.keys(r).filter(k=>k!=="id"&&k!=="def"&&!(nn&&k==="name")).sort().map(k=>[k,r[k]]));let x=5381;for(let i=0;i<t.length;i++)x=((x<<5)+x+t.charCodeAt(i))|0;return "k"+(x>>>0).toString(36)};
+const pIds=a=>{const u=new Set();a.forEach(r=>{if(!r.id||u.has(r.id)){let k=pHash(r),j=1;while(u.has(k))k=pHash(r)+"_"+(j++);r.id=k}u.add(r.id)});return a};
+function normP(a){return pIds(a.map(r=>(r.type&&r.type!=="bxg")||r.items||r.all?r:{items:[r.item],buy:r.buy,free:r.free}))}
 try{const a=JSON.parse(localStorage.getItem(K+".promos"));if(Array.isArray(a))promos=normP(a)}catch(e){}
 try{if(!localStorage.getItem(K+".promosV")&&promos.length===1&&promos[0].buy===5&&promos[0].free===1&&(promos[0].items||[]).join()==="30x60 set"){promos=[{all:true,except:["Tasarım ücreti"],buy:5,free:1}];savePromos()}}catch(e){}
-function savePromos(){try{localStorage.setItem(K+".promos",JSON.stringify(promos));localStorage.setItem(K+".promosV","2")}catch(e){}bkSoon()}
+function savePromos(){pIds(promos);try{localStorage.setItem(K+".promos",JSON.stringify(promos));localStorage.setItem(K+".promosV","2")}catch(e){}bkSoon()}
 const promoF=(r,t)=>{const c=r.buy+r.free;return Math.floor(t/c)*r.free+Math.max(0,t%c-r.buy)};
-const PR=c=>Array.isArray(c&&c.promos)?c.promos:promos;
+const cOn=(r,c)=>{if(!c)return r.def!==false;const m=c.camp;if(m&&m[r.id]!=null)return !!m[r.id];if(c.noPromo)return false;return r.def!==false};
+const PR=c=>Array.isArray(c&&c.promos)&&!(c&&c.camp)?c.promos:pIds(promos).filter(r=>cOn(r,c));
 const RT=r=>r.type||"bxg";
 const isItemR=r=>["bxg","pct","amt","fix"].includes(RT(r));
 const r2=x=>Math.round(x*100)/100;
@@ -570,8 +573,8 @@ function list(){
   const nn=h("input",{placeholder:"Yeni seçenek (örn. 35x35 set)"}),np=h("input",{placeholder:"Fiyat (TL)",inputmode:"decimal",style:"max-width:130px"});
   d.append(h("div",{class:"inl",style:"margin-top:8px"},nn,np,h("button",{onclick:()=>{const n=nn.value.trim();if(!n||num(np.value)<=0||PRICES.some(x=>x[0]===n))return;PRICES.push([n,num(np.value)]);savePrices();popen=true;render()}},"Ekle")),h("p",{class:"mut"},"Fiyat değişikliği yalnızca yeni siparişleri etkiler, eski siparişler aynı kalır."));app.append(d);
   const kd=h("details",kopen?{open:""}:{},h("summary",{},"Kampanyalar (ücretsiz ürün) · tüm müşteriler"));kd.ontoggle=()=>{kopen=kd.open};
-  kd.append(h("div",{class:"card warn",style:"margin-top:8px"},h("b",{},"Dikkat: genel kampanya ayarı"),h("div",{class:"mut"},"Bu bölümde yaptığınız her değişiklik TÜM müşterileri etkiler (kendine özel kampanya tanımlanmış müşteriler hariç). Tek bir müşteri için değişiklik yapacaksanız o müşterinin sayfasındaki «Bu müşterinin kampanyası» bölümünü kullanın.")));
-  kd.append(...promoEditor(promos,PRICES.map(x=>x[0]),()=>{savePromos();kopen=true;render()},"Bu kampanya TÜM müşterilerden kaldırılacak (özel kampanyası olanlar hariç). Emin misiniz?"));
+  kd.append(h("div",{class:"card warn",style:"margin-top:8px"},h("b",{},"Dikkat: genel kampanya ayarı"),h("div",{class:"mut"},"Burada yaptığınız değişiklik (ör. 5+1 kampanyasını 6+1 yapmak) kampanyanın açık olduğu TÜM müşterileri etkiler. Bir kampanyanın hangi müşteriye uygulanacağını o müşterinin sayfasındaki «Müşteri için uygulanan kampanyalar» bölümünden işaretleyerek seçersiniz.")));
+  kd.append(...promoEditor(promos,PRICES.map(x=>x[0]),()=>{savePromos();kopen=true;render()},"Bu kampanya silinecek ve hiçbir müşteriye uygulanmayacak. Emin misiniz?"));
   if(!promos.length)kd.append(h("div",{class:"inl",style:"margin-top:8px"},h("button",{class:"g",onclick:()=>{promos.push({all:true,except:["Tasarım ücreti"],buy:5,free:1});savePromos();kopen=true;render()}},"Varsayılan kampanyayı geri yükle (tüm ürünler 5 al 1 hediye, Tasarım ücreti hariç)")));
   app.append(kd);
   const fi=h("input",{type:"file",accept:".json",style:"display:none"});fi.onchange=()=>restore(fi.files[0]);
@@ -658,7 +661,7 @@ function detail(c){
   const dt=h("input",{type:"date",value:today()}),dc=h("input",{placeholder:"Tutar (TL)",inputmode:"decimal"}),dp=h("input",{placeholder:"Yüzde (%)",inputmode:"decimal"}),kc=h("input",{type:"checkbox",checked:"",style:"flex:none;min-height:0;width:18px;padding:0"});
   const tot=h("b",{},fmt(0)),qs={},gf=h("div",{class:"mut",style:"margin-top:6px"});
   const IT=itemsFor(c),info=IT.map(([n])=>{const r=ruleFor(n,c),t=r&&RT(r)==="bxg"?prevUnits(c,n):0;if(!t)return"";let m=1;while(m<=r.buy+r.free&&promoF(r,t+m)===promoF(r,t))m++;return n+": şimdiye kadar "+t+" adet, bu siparişin "+m+". adedi ücretsiz olur"}).filter(Boolean).join(" · ");
-  const dr=(draft&&draft.cid===c.id)?draft:(draft={cid:c.id,qs:{},dc:"",dp:"",kc:!c.noPromo,date:today(),fr:{}});if(!dr.fr)dr.fr={};dt.value=dr.date;dc.value=dr.dc;dp.value=dr.dp;kc.checked=dr.kc;
+  const dr=(draft&&draft.cid===c.id)?draft:(draft={cid:c.id,qs:{},dc:"",dp:"",kc:true,date:today(),fr:{}});if(!dr.fr)dr.fr={};dt.value=dr.date;dc.value=dr.dc;dp.value=dr.dp;kc.checked=dr.kc;
   const qmap=()=>{const m={};IT.forEach(([n])=>{m[n]=Math.max(0,Math.round(num(qs[n].value)))});return m};
   const mkPlan=()=>plan(c,IT,qmap(),kc.checked,Math.min(100,num(dp.value)),num(dc.value),dr.fr);
   const frIn={};
@@ -674,12 +677,12 @@ function detail(c){
   grid.append(h("div",{class:"sz mut"},h("span",{},"Ebat"),h("span",{style:"text-align:right"},"Birim fiyat"),h("span",{style:"text-align:right"},"Adet"),h("span",{style:"text-align:right"},"Tutar")));
   const mvp=(n,k)=>{const mk=(t,d,off)=>{const bt=h("button",{class:"g sm",title:d<0?"Yukarı taşı":"Aşağı taşı",onclick:()=>moveItem(c,n,d)},t);if(off)bt.disabled=true;return bt};return h("div",{class:"mv s"},mk("▲",-1,k===0),mk("▼",1,k===IT.length-1))};
   IT.forEach(([n,p,m],k)=>{const i=h("input",{type:"number",min:"0",placeholder:"0"});const tl=h("span",{class:"t mut"});i.tl=tl;i.oninput=()=>{dr.qs[n]=i.value;calc()};if(dr.qs[n])i.value=dr.qs[n];qs[n]=i;grid.append(h("div",{class:"sz"},h("span",{class:"pn"},h("span",{},n),...(sortMode?[mvp(n,k)]:[])),h("span",{class:"mut",style:"text-align:right"},fmt(p)+(m?" · özel":"")),i,tl))});
-  dc.oninput=()=>{dr.dc=dc.value;calc()};dp.oninput=()=>{dr.dp=dp.value;calc()};kc.onchange=()=>{dr.kc=kc.checked;c.noPromo=!kc.checked;persist();calc()};dt.onchange=()=>{dr.date=dt.value};
+  dc.oninput=()=>{dr.dc=dc.value;calc()};dp.oninput=()=>{dr.dp=dp.value;calc()};kc.onchange=()=>{dr.kc=kc.checked;calc()};dt.onchange=()=>{dr.date=dt.value};
   const frBox=h("div");
   PR(c).forEach((r,i)=>{if(RT(r)!=="free")return;const st=dr.fr[i]||(dr.fr[i]={on:false,amt:""});const cb=h("input",{type:"checkbox",style:"flex:none;min-height:0;width:18px;padding:0"});cb.checked=st.on;const ai=h("input",{inputmode:"decimal",placeholder:"Tutar (TL)",value:st.amt,style:"max-width:130px;text-align:right"});frIn[i]=ai;cb.onchange=()=>{st.on=cb.checked;calc()};ai.oninput=()=>{st.amt=ai.value;calc()};frBox.append(h("label",{class:"inl",style:"margin-top:8px"},cb,h("b",{},r.name||"Serbest kampanya"),ai))});
   calc();
   const sv=h("button",{onclick:()=>{const P=mkPlan(),d=dt.value||today();const add=P.lines.map(l=>{const o={id:uid(),date:d,item:l.item,qty:l.qty,unit:l.unit,discount:l.discount||0};if(l.promo)o.promo=l.promo;if(!/^İndirim/.test(l.item))o.st=/^Tasarım/i.test(l.item)?"r":"h";return o});if(!add.length)return;draft=null;c.orders=[...(c.orders||[]),...add];save(c)}},"Siparişi kaydet");
-  window.__sv=()=>sv.onclick();grid.append(h("div",{class:"card",style:"margin-top:10px"},h("b",{},"İndirim ve kampanya"),h("div",{class:"inl",style:"margin-top:6px"},dp,dc),h("label",{class:"inl mut",style:"margin-top:8px;font-size:13px"},kc,"Kampanyaları bu müşteri için uygula"+(PR(c).some(r=>RT(r)!=="free")?" ("+PR(c).filter(r=>RT(r)!=="free").map(promoLabel).join("; ")+")":" (tanımlı kampanya yok)")),frBox,h("div",{class:"mut",style:"font-size:13px;margin-top:4px"},(Array.isArray(c.promos)?"Bu müşteriye özel kampanya uygulanıyor. ":"Genel kampanya uygulanıyor. ")+"Kutuyu kapatırsanız otomatik kampanyalar bu müşteri için siz tekrar açana kadar kapalı kalır."),h("div",{class:"mut",style:"font-size:13px;margin-top:6px"},info),h("button",{class:"g sm",style:"margin-top:8px",onclick:()=>leave(()=>{cur=null;tab="list";kopen=true;render();scrollTo(0,document.body.scrollHeight)})},"Genel kampanya ayarları (tüm müşterileri etkiler)")),gf,h("div",{class:"inl",style:"margin-top:10px"},h("span",{class:"mut"},"Toplam:"),tot,sv));
+  window.__sv=()=>sv.onclick();grid.append(h("div",{class:"card",style:"margin-top:10px"},h("b",{},"İndirim ve kampanya"),h("div",{class:"inl",style:"margin-top:6px"},dp,dc),h("label",{class:"inl mut",style:"margin-top:8px;font-size:13px"},kc,"Kampanyaları bu siparişte uygula"+(PR(c).some(r=>RT(r)!=="free")?" ("+PR(c).filter(r=>RT(r)!=="free").map(promoLabel).join("; ")+")":" (tanımlı kampanya yok)")),frBox,h("div",{class:"mut",style:"font-size:13px;margin-top:4px"},"Bu müşteriye hangi kampanyaların uygulanacağı, müşteri sayfasındaki «Müşteri için uygulanan kampanyalar» bölümünden seçilir. Kutuyu kapatırsanız yalnızca bu siparişte kampanya uygulanmaz."),h("div",{class:"mut",style:"font-size:13px;margin-top:6px"},info),h("button",{class:"g sm",style:"margin-top:8px",onclick:()=>leave(()=>{cur=null;tab="list";kopen=true;render();scrollTo(0,document.body.scrollHeight)})},"Genel kampanya ayarları (tüm müşterileri etkiler)")),gf,h("div",{class:"inl",style:"margin-top:10px"},h("span",{class:"mut"},"Toplam:"),tot,sv));
   app.append(h("h2",{},"Sipariş ekle"),grid);
   app=R;app.append(h("h2",{},"Verilen siparişler"));
   const ob=h("div",{class:"card",style:"margin-top:8px"});
@@ -725,7 +728,7 @@ function promoEditor(list,names,onChange,delMsg){
     else ctl=[fld("val",0),un(),sp("(sipariş ekranında işaretlenir, tutar değiştirilebilir)")];
     const nm=h("input",{placeholder:"Kampanya adı (isteğe bağlı)",value:r.name||"",style:"flex:1 1 180px;min-height:34px"});
     nm.onchange=()=>{const v=nm.value.trim();if(v)r.name=v;else delete r.name;onChange()};
-    box.append(h("div",{class:"line"},h("div",{style:"flex:1;min-width:0"},h("div",{},h("b",{},(CT.find(x=>x[0]===t)||[0,t])[1]),h("small",{},pScope(r))),h("div",{class:"inl",style:"margin-top:6px"},...ctl),h("div",{class:"inl",style:"margin-top:6px"},nm)),h("div",{class:"inl",style:"flex:none"},...[-1,1].map(d=>{const b=h("button",{class:"g sm",title:d<0?"Yukarı (önce uygulanır)":"Aşağı",onclick:()=>{[list[i],list[i+d]]=[list[i+d],list[i]];onChange()}},d<0?"▲":"▼");if(i+d<0||i+d>=list.length)b.disabled=true;return b}),h("button",{class:"d sm",onclick:()=>{if(confirm(delMsg)){list.splice(i,1);onChange()}}},"Sil"))));
+    box.append(h("div",{class:"line"},h("div",{style:"flex:1;min-width:0"},h("div",{},h("b",{},(CT.find(x=>x[0]===t)||[0,t])[1]),h("small",{},pScope(r)+(r.def===false?" · yalnızca seçilen müşterilerde":" · tüm müşterilerde (müşteri sayfasından kapatılabilir)"))),h("div",{class:"inl",style:"margin-top:6px"},...ctl),h("div",{class:"inl",style:"margin-top:6px"},nm)),h("div",{class:"inl",style:"flex:none"},...[-1,1].map(d=>{const b=h("button",{class:"g sm",title:d<0?"Yukarı (önce uygulanır)":"Aşağı",onclick:()=>{[list[i],list[i+d]]=[list[i+d],list[i]];onChange()}},d<0?"▲":"▼");if(i+d<0||i+d>=list.length)b.disabled=true;return b}),h("button",{class:"d sm",onclick:()=>{if(confirm(delMsg)){list.splice(i,1);onChange()}}},"Sil"))));
   });
   out.push(box);
   const ck=()=>h("input",{type:"checkbox",style:"flex:none;min-height:0;width:18px;padding:0"});
@@ -746,26 +749,31 @@ function promoEditor(list,names,onChange,delMsg){
     else if(t==="amt"||t==="fix"){if(!(b>0)){err.textContent="Tutarı yazın.";return}r.min=Math.max(1,Math.round(a)||1);r.val=b}
     else if(t==="tot"){if(!(b>0)){err.textContent="İndirim değerini yazın.";return}if(us.value==="%"&&b>100){err.textContent="Yüzde 100'ü geçemez.";return}r.min=Math.max(0,a);r.val=b;r.unit=us.value}
     else{r.val=Math.max(0,b);r.unit=us.value;if(!nv){err.textContent="Serbest kampanya için bir ad yazın.";return}}
-    list.push(r);onChange();
+    if(!dv.checked)r.def=false;list.push(r);onChange();
   };
-  const kw=h("div",{class:"card",style:"margin-top:8px"},h("b",{},"Yeni kampanya ekle"),h("div",{class:"inl",style:"margin-top:8px"},ty),h("div",{class:"inl",style:"margin-top:8px"},nm),scope,h("div",{class:"inl",style:"margin-top:8px"},v1,v2,us,h("button",{onclick:add},"Ekle")),hint,err);
+  const dv=ck();dv.checked=true;
+  const kw=h("div",{class:"card",style:"margin-top:8px"},h("b",{},"Yeni kampanya ekle"),h("div",{class:"inl",style:"margin-top:8px"},ty),h("div",{class:"inl",style:"margin-top:8px"},nm),scope,h("label",{class:"inl",style:"margin-top:8px"},dv,h("span",{},"Tüm müşterilere uygula"),h("span",{class:"mut",style:"font-size:13px"},"(kapalıysa yalnızca müşteri sayfasında işaretlediklerinize uygulanır)")),h("div",{class:"inl",style:"margin-top:8px"},v1,v2,us,h("button",{onclick:add},"Ekle")),hint,err);
   upd();
-  out.push(kw,h("p",{class:"mut"},"5 al 1 hediye gibi birikimli kampanyada sayım müşterinin farklı zamanlardaki siparişlerini toplar. Diğer türlerde adet veya tutar şartı, sipariş ekranında girilen o siparişe göre hesaplanır. Bir ürün birden fazla ürün kampanyasında varsa listede üstte olan geçerlidir. «Sipariş tutarı» ve «Serbest» kampanyalar ürün kampanyalarından bağımsız çalışır. Sipariş ekranında kutuyu kapatarak otomatik kampanyaları o müşteri için devre dışı bırakabilirsiniz."));
+  out.push(kw,h("p",{class:"mut"},"5 al 1 hediye gibi birikimli kampanyada sayım müşterinin farklı zamanlardaki siparişlerini toplar. Diğer türlerde adet veya tutar şartı, sipariş ekranında girilen o siparişe göre hesaplanır. Bir ürün birden fazla ürün kampanyasında varsa listede üstte olan geçerlidir. «Sipariş tutarı» ve «Serbest» kampanyalar ürün kampanyalarından bağımsız çalışır. Bir müşteride kampanyayı kapatmak için o müşterinin sayfasındaki «Müşteri için uygulanan kampanyalar» bölümünü kullanın."));
   return out;
 }
 
-let cpopen=false;
+let cpopen=true;
+function pMigrate(c){if(!Array.isArray(c.promos))return;const m={};pIds(promos).forEach(g=>m[g.id]=false);
+  c.promos.forEach(r=>{const k=pHash(r,1);let g=promos.find(x=>pHash(x,1)===k);if(!g){g=JSON.parse(JSON.stringify(r));delete g.id;g.def=false;if(!g.name)g.name=c.name+" özel";promos.push(g);pIds(promos);savePromos()}m[g.id]=true});
+  c.camp=m;delete c.promos;delete c.noPromo;save(c)}
 function custPromos(c){
-  const custom=Array.isArray(c.promos);
-  const d=h("details",cpopen?{open:""}:{},h("summary",{},"Bu müşterinin kampanyası"+(custom?" (özel)":" (genel kampanya geçerli)")));d.ontoggle=()=>{cpopen=d.open};
-  d.append(h("div",{class:"card warn",style:"margin-top:8px"},h("b",{},"Dikkat: yalnızca "+c.name+" için"),h("div",{class:"mut"},"Bu bölümde yaptığınız kampanya değişikliği, silme dahil, SADECE bu müşteriyi etkiler. Diğer müşteriler ve genel kampanya ayarı değişmez.")));
-  if(!custom){
-    d.append(h("div",{class:"card",style:"margin-top:8px"},h("div",{class:"mut"},"Şu an genel kampanya uygulanıyor: "+(promos.length?promos.map(promoLabel).join("; "):"tanımlı kampanya yok")+"."),h("div",{class:"inl",style:"margin-top:8px"},h("button",{onclick:()=>{c.promos=JSON.parse(JSON.stringify(promos));cpopen=true;save(c)}},"Bu müşteri için özel kampanya oluştur")),h("div",{class:"mut",style:"margin-top:6px"},"Genel kampanyanın kopyasıyla başlar. Sonra yalnızca bu müşteride değiştirebilir veya silebilirsiniz.")));
-  }else{
-    d.append(...promoEditor(c.promos,itemsFor(c).map(x=>x[0]),()=>{cpopen=true;save(c)},"Bu kampanya yalnızca "+c.name+" için kaldırılacak. Diğer müşteriler etkilenmez. Emin misiniz?"));
-    d.append(h("div",{class:"inl"},h("button",{class:"g",onclick:()=>{if(confirm(c.name+" için özel kampanya silinip genel kampanyaya dönülecek. Emin misiniz?")){delete c.promos;cpopen=true;save(c)}}},"Genel kampanyaya dön (özel kampanyayı sil)")));
-  }
-  app.append(d);
+  const legacy=Array.isArray(c.promos)&&!c.camp,on=legacy?[]:pIds(promos).filter(r=>cOn(r,c));
+  const d=h("details",cpopen?{open:""}:{},h("summary",{},"Müşteri için uygulanan kampanyalar ("+(legacy?"eski özel kampanya":on.length?on.length+" kampanya açık":"kampanya yok")+")"));d.ontoggle=()=>{cpopen=d.open};
+  const b=h("div",{class:"card",style:"margin-top:8px"});
+  if(legacy){b.append(h("div",{class:"card warn",style:"margin:0 0 8px"},h("b",{},"Bu müşteride eski usul özel kampanya var"),h("div",{class:"mut"},c.promos.length?c.promos.map(promoLabel).join("; "):"Özel kampanya boş (hiç kampanya uygulanmıyor)."),h("div",{class:"mut",style:"font-size:13px;margin-top:4px"},"Listeye taşıyınca bu kampanyalar ana ekrandaki kampanya listesine eklenir (aynısı varsa onu kullanır) ve bu müşteri için işaretli olur. Diğer müşteriler etkilenmez."),h("button",{class:"sm",style:"margin-top:8px",onclick:()=>{pMigrate(c)}},"Listeye taşı")))}
+  if(!promos.length)b.append(h("div",{class:"empty"},"Ana ekranda tanımlı kampanya yok."));
+  promos.forEach(r=>{const cb=h("input",{type:"checkbox",style:"flex:none;min-height:0;width:18px;padding:0"});cb.checked=!legacy&&cOn(r,c);if(legacy)cb.disabled=true;
+    cb.onchange=()=>{const m={};promos.forEach(x=>m[x.id]=cOn(x,c));m[r.id]=cb.checked;c.camp=m;delete c.noPromo;cpopen=true;save(c)};
+    b.append(h("label",{class:"line",style:"cursor:pointer;justify-content:flex-start;gap:10px"},cb,h("div",{style:"min-width:0"},h("b",{},r.name||promoText(r)),h("small",{},pScope(r)+": "+promoText(r)+(r.def===false?" · yalnızca seçilen müşterilerde":"")))))});
+  b.append(h("div",{class:"mut",style:"font-size:13px;margin-top:8px"},"İşaretli kampanyalar bu müşteriye, hem sizin girdiğiniz hem fotoğrafçının gönderdiği siparişlerde uygulanır. Kampanya eklemek veya değiştirmek için ana ekrandaki «Kampanyalar» bölümünü kullanın."),
+    h("button",{class:"g sm",style:"margin-top:8px",onclick:()=>leave(()=>{cur=null;tab="list";kopen=true;render();scrollTo(0,document.body.scrollHeight)})},"Kampanyaları düzenle (ana ekran)"));
+  d.append(b);app.append(d);
 }
 let focusAdd=false;
 function custPrices(c){
@@ -1169,26 +1177,50 @@ function pShipDef(c){const f=c.fatura||{};return [f.faturalanan||c.name,f.tel||c
 function pSync(){if(!window.__portalUpd)return;const rdy=window.__cloudReady&&window.__cloudReady();PORTAL.forEach(p=>{const c=customers.find(x=>x.id===p.cid);if(!c){if(rdy&&customers.length&&p.access!=="off")window.__portalUpd(p.id,{access:"off",want:null});return}const pr=pPrices(c);if(JSON.stringify(pr)!==JSON.stringify(p.prices||[])||p.name!==c.name)window.__portalUpd(p.id,{prices:pr,name:c.name})})}
 function pMerge(){
   if(!window.__cloudReady||!window.__cloudReady()){clearTimeout(pMerge.t);pMerge.t=setTimeout(pMerge,1500);return}
-  let touched=null;const done=[];
+  const done=[];
   PREQ.filter(r=>(r.kind==="order"||r.kind==="album")&&!r.state).forEach(r=>{
     const c=customers.find(x=>x.id===r.cid);if(!c)return;
     if((c.orders||[]).some(o=>o.pr===r.id)){done.push([r.id,{state:"merged"}]);return}
-    const it=itemsFor(c).find(x=>x[0]===r.item);if(!it)return;
-    if(!(+r.qty>=1&&+r.qty<=PQMAX)){done.push([r.id,{state:"bad"}]);return}
-    const o={id:uid(),date:/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:today(),item:r.item,qty:Math.max(1,Math.round(+r.qty||1)),unit:+it[1]||0,discount:0,by:"f",pr:r.id};
-    if(r.note)o.note=String(r.note).slice(0,300);
-    if(r.kind==="album"){o.album=1;if(/^https:\/\/drive\.google\.com\//.test(r.drive||""))o.drive=r.drive;
-      if(r.spay==="alici"||r.spay==="gonderici")o.spay=r.spay;
-      if(r.cover)o.cover=String(r.cover).slice(0,60);if(r.cdate)o.cdate=String(r.cdate).slice(0,40);
-      if(r.rname||r.rphone)o.ship={n:String(r.rname||"").slice(0,80),t:String(r.rphone||"").slice(0,25),a:String(r.addr||"").slice(0,400)};else if(r.addr)o.addr=String(r.addr).slice(0,400)}
-    o.st=/^Tasarım/i.test(r.item)?"r":"h";
-    c.orders=[...(c.orders||[]),o];touched=c;
-    done.push([r.id,{state:"merged",unit:o.unit}]);
+    if(!(+r.qty>=1&&+r.qty<=PQMAX))done.push([r.id,{state:"bad"}]);
   });
-  if(touched){persist();if(!cur||cur===touched.id)render()}
   pSync();pNotify();
   done.forEach(([id,d])=>window.__preqUpd(id,d));
 }
+/* Fotoğrafçının gönderdiği sipariş/albüm: yönetici onaylayana kadar bekler; onayda müşteriye işaretli kampanyalar uygulanır */
+const pOrdPend=cid=>PREQ.filter(r=>(r.kind==="order"||r.kind==="album")&&!r.state&&(!cid||r.cid===cid)).sort((a,b)=>(a.at||0)-(b.at||0));
+function pOrdCalc(c,r){
+  const it=itemsFor(c).find(x=>x[0]===r.item);if(!it)return null;
+  const qty=Math.max(1,Math.round(+r.qty||1)),unit=+it[1]||0;
+  const P=plan(c,[[r.item,unit]],{[r.item]:qty},true,0,0,{});
+  const x=P.per[r.item]||{f:0,d:0,net:qty*unit},rule=ruleFor(r.item,c);
+  const disc=r2(x.f*unit+x.d);let txt="";
+  if(x.f>0)txt=promoName(rule)+": "+x.f+" adet hediye";else if(x.d>0)txt=promoName(rule);
+  return{qty,unit,disc,txt,extra:P.lines.filter(l=>/^İndirim/.test(l.item)),total:P.total}}
+function pOrdApprove(r){const c=customers.find(x=>x.id===r.cid);if(!c)return;
+  if((c.orders||[]).some(o=>o.pr===r.id)){window.__preqUpd(r.id,{state:"merged"});return}
+  const k=pOrdCalc(c,r);if(!k){alert("«"+r.item+"» bu müşterinin fiyat listesinde yok. Önce müşteriye bu ürünü ekleyin.");return}
+  const o={id:uid(),date:/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:today(),item:r.item,qty:k.qty,unit:k.unit,discount:k.disc,by:"f",pr:r.id};
+  if(k.txt)o.promo=k.txt;
+  if(r.note)o.note=String(r.note).slice(0,300);
+  if(r.kind==="album"){o.album=1;if(/^https:\/\/drive\.google\.com\//.test(r.drive||""))o.drive=r.drive;
+    if(r.spay==="alici"||r.spay==="gonderici")o.spay=r.spay;
+    if(r.cover)o.cover=String(r.cover).slice(0,60);if(r.cdate)o.cdate=String(r.cdate).slice(0,40);
+    if(r.rname||r.rphone)o.ship={n:String(r.rname||"").slice(0,80),t:String(r.rphone||"").slice(0,25),a:String(r.addr||"").slice(0,400)};else if(r.addr)o.addr=String(r.addr).slice(0,400)}
+  o.st=/^Tasarım/i.test(r.item)?"r":"h";
+  const add=[o,...k.extra.map((l,i)=>({id:uid(),date:o.date,item:l.item,qty:l.qty,unit:l.unit,discount:0,by:"f",pr:r.id+"_"+i}))];
+  c.orders=[...(c.orders||[]),...add];save(c);
+  window.__preqUpd(r.id,{state:"merged",unit:o.unit,seen:Date.now()})}
+function pOrdReject(r){if(!confirm(r.item+" × "+r.qty+" siparişi reddedilsin mi? Fotoğrafçı «reddedildi» olarak görür."))return;window.__preqUpd(r.id,{state:"no"})}
+function pOrdBox(c){const L=pOrdPend(c.id);if(!L.length)return null;
+  const b=h("div",{class:"card warn",style:"margin-top:10px"},h("b",{},"🔔 Fotoğrafçının gönderdiği siparişler · onayınızı bekliyor"),h("div",{class:"mut",style:"font-size:13px"},"Onaylayınca siparişe eklenir, durumu «Hazırlanıyor» olur ve bu müşteriye işaretli kampanyalar uygulanır. Fotoğrafçı da kampanyayı kendi sayfasında görür."));
+  L.forEach(r=>{const k=pOrdCalc(c,r);
+    const det=[fmtD(r.date),r.note,r.cover?"Kapak: "+r.cover:"",(r.rname||r.addr)?"Kargo: "+[r.rname,r.addr].filter(Boolean).join(", "):""].filter(Boolean).join(" · ");
+    b.append(h("div",{class:"line"},h("div",{style:"min-width:0"},h("b",{},(r.kind==="album"?"📸 ":"📱 ")+r.item+" × "+r.qty),h("small",{},det),
+      k?h("small",{style:"color:var(--acc)"},(k.txt?"🎁 "+k.txt+" · ":"")+(k.extra.length?k.extra.map(l=>l.item).join(", ")+" · ":"")+"Tutar: "+fmt(k.total)+(k.disc>0||k.extra.length?" (normal "+fmt(k.qty*k.unit)+")":"")):h("small",{style:"color:var(--bad)"},"Bu ürün müşterinin fiyat listesinde yok")),
+      h("div",{class:"inl"},r.drive?h("a",{href:r.drive,target:"_blank",rel:"noopener",class:"due",style:"text-decoration:none;color:var(--acc)"},"📁 Drive"):null,h("button",{class:"sm",onclick:()=>pOrdApprove(r)},"Onayla"),h("button",{class:"d sm",onclick:()=>pOrdReject(r)},"Reddet"))))});
+  return b}
+function pBanner2(){const L=pOrdPend();if(!L.length)return null;const names=[...new Set(L.map(r=>(customers.find(c=>c.id===r.cid)||{}).name).filter(Boolean))];
+  return h("div",{class:"card warn",style:"margin-top:10px;cursor:pointer",onclick:()=>{const r=L[0];if(customers.some(c=>c.id===r.cid)){cur=r.cid;render()}}},h("b",{},"🔔 "+L.length+" fotoğrafçı siparişi onayınızı bekliyor"),h("div",{class:"mut"},names.join(", ")))}
 function pApprove(r){const c=customers.find(x=>x.id===r.cid);if(!c)return;
   if(!(c.payments||[]).some(p=>p.pr===r.id))c.payments=[...(c.payments||[]),{id:uid(),date:/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:today(),amount:+r.amount||0,type:PAY.includes(r.type)?r.type:"Diğer",note:((r.note?String(r.note).slice(0,200)+" · ":"")+"fotoğrafçı bildirdi"),by:"f",pr:r.id}];
   save(c);window.__preqUpd(r.id,{state:"ok"})}
@@ -1207,7 +1239,7 @@ function pNotify(){
   const seen=new Set(PSEEN),fresh=PREQ.filter(r=>!seen.has(r.id)).sort((a,b)=>(a.at||0)-(b.at||0));if(!fresh.length)return;
   PSEEN=[...PSEEN,...fresh.map(r=>r.id)].slice(-1000);pSeenSave();
   const nm=r=>(customers.find(c=>c.id===r.cid)||{}).name||"Fotoğrafçı";
-  const txt=r=>r.kind==="album"?["📸 Albüm gönderildi: "+nm(r),r.item+(r.note?" · "+r.note:"")]:r.kind==="order"?["📱 Yeni sipariş: "+nm(r),r.item+" × "+r.qty+(r.note?" · "+r.note:"")]:["🔔 Ödeme bildirimi: "+nm(r),fmt(+r.amount||0)+" "+(r.type||"")+" · onayınızı bekliyor"];
+  const txt=r=>r.kind==="album"?["📸 Albüm gönderildi: "+nm(r),r.item+(r.note?" · "+r.note:"")+" · onayınızı bekliyor"]:r.kind==="order"?["📱 Yeni sipariş: "+nm(r),r.item+" × "+r.qty+(r.note?" · "+r.note:"")+" · onayınızı bekliyor"]:["🔔 Ödeme bildirimi: "+nm(r),fmt(+r.amount||0)+" "+(r.type||"")+" · onayınızı bekliyor"];
   fresh.slice(-5).forEach(r=>{const [t,b]=txt(r);pSys(t,b,r.id)});
   const [t,b]=txt(fresh[fresh.length-1]);pToast(t+" — "+b+(fresh.length>1?" (+"+(fresh.length-1)+" bildirim daha)":""),fresh[fresh.length-1].cid);pBeep();
 }
@@ -1217,7 +1249,7 @@ window.__portalSet=l=>{PORTAL=l;pSync();pRedraw()};
 window.__ppassSet=m=>{PPASS=m;pRedraw()};
 window.__preqSet=l=>{PREQ=l;pMerge();pRedraw()};
 function pRedraw(){if(!cur){if(tab==="list")render();return}const c=customers.find(x=>x.id===cur);if(!c)return;const a=document.getElementById("pPendBox"),b=document.getElementById("pAccBox");if(a)a.replaceWith(pPendEl(c));if(b)b.replaceWith(pAccEl(c))}
-function pBanner(){const w=h("div",{},pNotifCard(),pAlbBanner(),pBanner1());return w.childNodes.length?w:null}
+function pBanner(){const w=h("div",{},pNotifCard(),pBanner2(),pAlbBanner(),pBanner1());return w.childNodes.length?w:null}
 const pEsc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const SPAYN={alici:"ALICI ÖDEMELİ",gonderici:"GÖNDERİCİ ÖDEMELİ"};
 window.pSpaySet=(cid,oid,v)=>{const c=customers.find(x=>x.id===cid);if(!c)return;const o=(c.orders||[]).find(x=>x.id===oid);if(!o||o.spay===v)return;o.spay=v;persist();if(cur===cid)render()};
@@ -1259,7 +1291,7 @@ function pAlbBanner(){
   return b}
 function pBanner1(){const L=pPend();if(!L.length)return null;const names=[...new Set(L.map(r=>(customers.find(c=>c.id===r.cid)||{}).name).filter(Boolean))];
   return h("div",{class:"card warn",style:"margin-top:10px;cursor:pointer",onclick:()=>{const r=L[0];if(customers.some(c=>c.id===r.cid)){cur=r.cid;render()}}},h("b",{},"🔔 "+L.length+" ödeme bildirimi onayınızı bekliyor"),h("div",{class:"mut"},names.join(", ")))}
-function pPendEl(c){const L=pPend(c.id);const box=h("div",{id:"pPendBox"});if(!L.length)return box;
+function pPendEl(c){const L=pPend(c.id);const box=h("div",{id:"pPendBox"});const ob=pOrdBox(c);if(ob)box.append(ob);if(!L.length)return box;
   const b=h("div",{class:"card warn",style:"margin-top:10px"},h("b",{},"🔔 Fotoğrafçının bildirdiği ödemeler"),h("div",{class:"mut",style:"font-size:13px"},"Onaylarsanız tahsilat olarak işlenir ve borçtan düşer."));
   L.forEach(r=>b.append(h("div",{class:"line"},h("div",{},h("b",{},fmt(+r.amount||0)+" · "+(r.type||"")),h("small",{},fmtD(r.date)+(r.note?" · "+r.note:""))),h("div",{class:"inl"},h("button",{class:"sm",onclick:()=>pApprove(r)},"Onayla"),h("button",{class:"d sm",onclick:()=>pReject(r)},"Reddet")))));
   box.append(b);return box}
