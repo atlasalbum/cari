@@ -89,10 +89,11 @@ details{margin-top:14px}
 .mdl{backdrop-filter:blur(3px)}
 .warn{border-width:1px;background:color-mix(in srgb,var(--bad) 5%,var(--card))}
 .cols{display:grid;gap:24px;align-items:start;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.cols.dt{grid-template-columns:minmax(360px,520px) minmax(0,1fr)}
 .cols>*{min-width:0}.cols>*>:first-child{margin-top:0}.cols{margin-top:20px}.tabs+.cols{margin-top:0}
 .cols.lst{grid-template-columns:400px minmax(0,1fr);grid-template-areas:"a m" "b m";grid-template-rows:auto 1fr}
 .cols.lst>.a{grid-area:a}.cols.lst>.main{grid-area:m}.cols.lst>.b{grid-area:b}
-@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}.cols.lst{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "m" "b";grid-template-rows:auto}}
+@media(max-width:980px){.cols,.cols.dt{grid-template-columns:minmax(0,1fr)}.cols.lst{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "m" "b";grid-template-rows:auto}}
 .chead{position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 0 8px;margin:-8px 0 0}.chead>.top{margin-bottom:8px}.cbar{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:10px 16px;margin-top:4px;background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));border-radius:var(--r);box-shadow:var(--shadow),0 8px 24px rgba(0,0,0,.08)}
 .cbar .cn{flex:1;min-width:0}.cbar .cname{font-size:21px;font-weight:700;letter-spacing:-.01em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cbar .cn small{display:block;color:var(--mut)}
 .cbar .ck{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}.cbar .ck small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
@@ -369,6 +370,13 @@ const fmtD=s=>{const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?
 const ordView=c=>[...(c.orders||[])].sort((a,b)=>b.date.localeCompare(a.date));
 function moveItem(c,n,d){const nm=itemsFor(c).map(x=>x[0]),i=nm.indexOf(n),j=i+d;if(i<0||j<0||j>=nm.length)return;[nm[i],nm[j]]=[nm[j],nm[i]];c.order=nm;save(c)}
 let sortMode=false;
+function fDlg(c){
+  const F=[["faturalanan","Faturalanan (unvan)"],["vno","Vergi numarası"],["adres","Adres"],["sehir","Şehir, posta kodu"],["tel","Telefon"],["faks","Faks"],["eposta","E-posta"],["fno","Fatura no"],["ftarih","Fatura tarihi","date"],["konu","Fatura konusu"]];
+  const fi={},fg=h("div",{class:"fg",style:"margin-top:8px"});
+  F.forEach(([k,l,ty])=>{const i=h("input",{type:ty||"text",value:(c.fatura&&c.fatura[k])||""});fi[k]=i;fg.append(h("label",{},l,i))});
+  const o=h("div",{class:"mdl",role:"dialog","aria-modal":"true"},h("div",{class:"card",style:"max-width:640px;max-height:90vh;overflow:auto"},h("h1",{style:"font-size:19px"},"Fatura bilgileri · "+c.name),fg,
+    h("div",{class:"inl",style:"margin-top:12px"},h("button",{onclick:()=>{c.fatura={};F.forEach(([k])=>c.fatura[k]=fi[k].value.trim());o.remove();save(c)}},"Kaydet"),h("button",{class:"g",onclick:()=>o.remove()},"Kapat"))));
+  o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);setTimeout(()=>{const f=fg.querySelector("input");if(f)f.focus()},50)}
 function editDlg(title,rows,onSave,pvf){
   const ins=rows.map(r=>{let i;if(r.sel){i=h("select");r.sel.forEach(x=>i.append(h("option",{value:x},x)));i.value=r.v}else{const a={type:r.t||"text",value:r.v==null?"":String(r.v)};if(r.m)a.inputmode=r.m;i=h("input",a)}return[r,i]});
   const msg=h("div",{class:"mut",style:"color:var(--bad);margin-top:6px"}),pv=h("div",{style:"margin-top:8px;font-weight:600"});
@@ -652,17 +660,12 @@ function detail(c){
   const t=totals(c);
   const chd=h("div",{class:"chead"});app.append(chd);
   chd.append(h("div",{class:"top"},h("button",{class:"g sm",onclick:()=>leave(()=>{cur=null;render()})},"← Geri"),h("div",{class:"inl"},h("button",{class:"sm",onclick:()=>ozet(c)},"Cari hesap özeti"),arm("Hesabı sıfırla",()=>closeAcc(c)),arm("Müşteriyi sil",()=>delC(c.id)))));
-  chd.append(h("div",{class:"cbar"},h("div",{class:"av"},ini(c.name)),h("div",{class:"cn"},h("div",{class:"cname"},c.name),...(c.phone?[h("small",{},c.phone)]:[])),h("div",{class:"ck"},h("small",{},"Kalan"),bal(t.k))));if(c.fatura&&(c.fatura.vno||c.fatura.adres))app.append(h("div",{class:"mut"},[c.fatura.vno&&"VN: "+c.fatura.vno,c.fatura.adres].filter(Boolean).join(" · ")));
+  const fsum=c.fatura?[c.fatura.vno&&"VN: "+c.fatura.vno,c.fatura.adres].filter(Boolean).join(" · "):"";
+  chd.append(h("div",{class:"cbar"},h("div",{class:"av"},ini(c.name)),h("div",{class:"cn"},h("div",{style:"display:flex;align-items:center;gap:10px;flex-wrap:wrap"},h("div",{class:"cname"},c.name),h("button",{class:"g sm",title:"Müşterinin adını / telefonunu düzenle",onclick:()=>editDlg("Müşteri bilgileri",[{k:"n",l:"Ad / firma adı",v:c.name},{k:"p",l:"Telefon",v:c.phone||"",m:"tel"}],v=>{const n=v.n.trim().replace(/\s+/g," ");if(!n)return"Ad boş olamaz.";if(customers.some(x=>x!==c&&String(x.name||"").toLocaleLowerCase("tr")===n.toLocaleLowerCase("tr")))return"Bu isimde başka bir müşteri var.";c.name=n;const p=v.p.trim();if(p)c.phone=p;else delete c.phone;save(c)})},"✏️ Düzenle"),h("button",{class:"g sm",title:"Fatura bilgilerini görüntüle / düzenle",onclick:()=>fDlg(c)},"🧾 Fatura bilgileri")),...(c.phone||fsum?[h("small",{},[c.phone,fsum].filter(Boolean).join(" · "))]:[])),h("div",{class:"ck"},h("small",{},"Kalan"),bal(t.k))));
   app.append(h("div",{class:"card stats",style:"margin-top:10px"},h("div",{class:"stat"},h("small",{},"Sipariş"),h("b",{},fmt(t.o))),h("div",{class:"stat"},h("small",{},"Tahsilat"),h("b",{},fmt(t.p))),h("div",{class:"stat"},h("small",{},"Kalan"),bal(t.k))));
   app.append(pPendEl(c));pSync();
   PREQ.filter(r=>r.kind==="album"&&r.cid===c.id&&r.state==="merged"&&!r.seen).forEach(r=>{r.seen=Date.now();window.__preqUpd&&window.__preqUpd(r.id,{seen:r.seen})});
   const L=h("div",{class:"col"}),R=h("div",{class:"col"});app=L;
-  const F=[["faturalanan","Faturalanan (unvan)"],["vno","Vergi numarası"],["adres","Adres"],["sehir","Şehir, posta kodu"],["tel","Telefon"],["faks","Faks"],["eposta","E-posta"],["fno","Fatura no"],["ftarih","Fatura tarihi","date"],["konu","Fatura konusu"]];
-  const fi={},fg=h("div",{class:"fg"});
-  F.forEach(([k,l,ty])=>{const i=h("input",{type:ty||"text",value:(c.fatura&&c.fatura[k])||""});fi[k]=i;fg.append(h("label",{},l,i))});
-  const fd=h("details",fopen?{open:""}:{},h("summary",{},"Fatura bilgileri"),h("div",{class:"card",style:"margin-top:8px"},fg,h("div",{class:"inl",style:"margin-top:10px"},h("button",{onclick:()=>{c.fatura={};F.forEach(([k])=>c.fatura[k]=fi[k].value.trim());fopen=true;save(c)}},"Bilgileri kaydet"))));
-  fd.ontoggle=()=>{fopen=fd.open};
-  app.append(fd);
   const dt=h("input",{type:"date",value:today()}),dc=h("input",{placeholder:"Tutar (TL)",inputmode:"decimal"}),dp=h("input",{placeholder:"Yüzde (%)",inputmode:"decimal"}),kc=h("input",{type:"checkbox",checked:"",style:"flex:none;min-height:0;width:18px;padding:0"});
   const tot=h("b",{},fmt(0)),qs={},gf=h("div",{class:"mut",style:"margin-top:6px"});
   const IT=itemsFor(c),info=IT.map(([n])=>{const r=ruleFor(n,c),t=r&&RT(r)==="bxg"?prevUnits(c,n):0;if(!t)return"";let m=1;while(m<=r.buy+r.free&&promoF(r,t+m)===promoF(r,t))m++;return n+": şimdiye kadar "+t+" adet, bu siparişin "+m+". adedi ücretsiz olur"}).filter(Boolean).join(" · ");
@@ -704,7 +707,7 @@ function detail(c){
   ps.forEach(p=>pb.append(h("div",{class:"line"},h("div",{},h("b",{},p.type),p.by==="f"?h("span",{class:"due",style:"color:var(--acc)"},"📱 fotoğrafçı bildirdi"):null,h("small",{},p.date+(p.note?" · "+p.note:""))),h("div",{class:"inl"},h("b",{class:"neg"},fmt(p.amount)),h("button",{class:"g sm",onclick:()=>editPay(c,p)},"Düzenle"),arm("Sil",()=>{trashPush("p",c,p);c.payments=c.payments.filter(x=>x.id!==p.id);save(c)})))));
   app.append(pb);archList(c);
   app=L;custPrices(c);custPromos(c);L.append(pAccEl(c));
-  app=ROOT;ROOT.append(h("div",{class:"cols"},L,R));
+  app=ROOT;ROOT.append(h("div",{class:"cols dt"},L,R));
 }
 const CT=[["bxg","N al, M hediye (5+1, 6+1 gibi)"],["pct","Yüzde indirim (adet şartlı)"],["amt","Adet başına TL indirim"],["fix","Özel birim fiyat (adet şartlı)"],["tot","Sipariş tutarına göre indirim"],["free","Serbest kampanya (tutarı elle girilir)"]];
 const CFG={
