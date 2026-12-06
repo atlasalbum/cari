@@ -1220,6 +1220,11 @@ function pOrdBox(c){const L=pOrdPend(c.id);if(!L.length)return null;
       k?h("small",{style:"color:var(--acc)"},(k.txt?"🎁 "+k.txt+" · ":"")+(k.extra.length?k.extra.map(l=>l.item).join(", ")+" · ":"")+"Tutar: "+fmt(k.total)+(k.disc>0||k.extra.length?" (normal "+fmt(k.qty*k.unit)+")":"")):h("small",{style:"color:var(--bad)"},"Bu ürün müşterinin fiyat listesinde yok")),
       h("div",{class:"inl"},r.drive?h("a",{href:r.drive,target:"_blank",rel:"noopener",class:"due",style:"text-decoration:none;color:var(--acc)"},"📁 Drive"):null,h("button",{class:"sm",onclick:()=>pOrdApprove(r)},"Onayla"),h("button",{class:"d sm",onclick:()=>pOrdReject(r)},"Reddet"))))});
   return b}
+function pRejBox(c){const L=PREQ.filter(r=>r.cid===c.id&&r.state==="no").sort((a,b)=>(b.at||0)-(a.at||0));if(!L.length)return null;
+  const b=h("div",{class:"card",style:"margin-top:10px"},h("b",{},"Reddedilenler"),h("div",{class:"mut",style:"font-size:13px"},"Fotoğrafçı bunları kendi sayfasında «reddedildi» olarak görür. «Sil» derseniz iki taraftan da kalkar. «Geri al» derseniz yeniden onayınıza düşer."));
+  L.forEach(r=>b.append(h("div",{class:"line"},h("div",{style:"min-width:0"},h("b",{},r.kind==="pay"?"🔔 Ödeme bildirimi · "+fmt(+r.amount||0)+" "+(r.type||""):(r.kind==="album"?"📸 ":"📱 ")+r.item+" × "+r.qty),h("small",{},fmtD(r.date)+(r.note?" · "+r.note:""))),
+    h("div",{class:"inl"},h("button",{class:"g sm",onclick:()=>window.__preqUpd(r.id,{state:null})},"Geri al"),h("button",{class:"d sm",onclick:()=>{if(confirm("Reddedilen kayıt silinsin mi? Fotoğrafçının sayfasından da kalkar."))window.__preqUpd(r.id,{state:"del"})}},"Sil")))));
+  return b}
 function pBanner2(){const L=pOrdPend();if(!L.length)return null;const names=[...new Set(L.map(r=>(customers.find(c=>c.id===r.cid)||{}).name).filter(Boolean))];
   return h("div",{class:"card warn",style:"margin-top:10px;cursor:pointer",onclick:()=>{const r=L[0];if(customers.some(c=>c.id===r.cid)){cur=r.cid;render()}}},h("b",{},"🔔 "+L.length+" fotoğrafçı siparişi onayınızı bekliyor"),h("div",{class:"mut"},names.join(", ")))}
 function pApprove(r){const c=customers.find(x=>x.id===r.cid);if(!c)return;
@@ -1292,7 +1297,7 @@ function pAlbBanner(){
   return b}
 function pBanner1(){const L=pPend();if(!L.length)return null;const names=[...new Set(L.map(r=>(customers.find(c=>c.id===r.cid)||{}).name).filter(Boolean))];
   return h("div",{class:"card warn",style:"margin-top:10px;cursor:pointer",onclick:()=>{const r=L[0];if(customers.some(c=>c.id===r.cid)){cur=r.cid;render()}}},h("b",{},"🔔 "+L.length+" ödeme bildirimi onayınızı bekliyor"),h("div",{class:"mut"},names.join(", ")))}
-function pPendEl(c){const L=pPend(c.id);const box=h("div",{id:"pPendBox"});const ob=pOrdBox(c);if(ob)box.append(ob);if(!L.length)return box;
+function pPendEl(c){const L=pPend(c.id);const box=h("div",{id:"pPendBox"});const ob=pOrdBox(c);if(ob)box.append(ob);const rb=pRejBox(c);if(rb)box.append(rb);if(!L.length)return box;
   const b=h("div",{class:"card warn",style:"margin-top:10px"},h("b",{},"🔔 Fotoğrafçının bildirdiği ödemeler"),h("div",{class:"mut",style:"font-size:13px"},"Onaylarsanız tahsilat olarak işlenir ve borçtan düşer."));
   L.forEach(r=>b.append(h("div",{class:"line"},h("div",{},h("b",{},fmt(+r.amount||0)+" · "+(r.type||"")),h("small",{},fmtD(r.date)+(r.note?" · "+r.note:""))),h("div",{class:"inl"},h("button",{class:"sm",onclick:()=>pApprove(r)},"Onayla"),h("button",{class:"d sm",onclick:()=>pReject(r)},"Reddet")))));
   box.append(b);return box}
