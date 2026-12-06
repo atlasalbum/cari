@@ -93,7 +93,7 @@ details{margin-top:14px}
 .cols.lst{grid-template-columns:400px minmax(0,1fr);grid-template-areas:"a m" "b m";grid-template-rows:auto 1fr}
 .cols.lst>.a{grid-area:a}.cols.lst>.main{grid-area:m}.cols.lst>.b{grid-area:b}
 @media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}.cols.lst{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "m" "b";grid-template-rows:auto}}
-.cbar{position:sticky;top:10px;z-index:30;display:flex;align-items:center;gap:14px;padding:10px 16px;margin-top:4px;background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));border-radius:var(--r);box-shadow:var(--shadow),0 8px 24px rgba(0,0,0,.08)}
+.chead{position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 0 8px;margin:-8px 0 0}.chead>.top{margin-bottom:8px}.cbar{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:10px 16px;margin-top:4px;background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));border-radius:var(--r);box-shadow:var(--shadow),0 8px 24px rgba(0,0,0,.08)}
 .cbar .cn{flex:1;min-width:0}.cbar .cname{font-size:21px;font-weight:700;letter-spacing:-.01em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cbar .cn small{display:block;color:var(--mut)}
 .cbar .ck{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}.cbar .ck small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
 .cbar .ck b{padding:3px 12px;border-radius:99px;font-size:16px}.cbar .ck b.pos{background:color-mix(in srgb,var(--bad) 13%,transparent)}.cbar .ck b.neg{background:color-mix(in srgb,var(--ok) 13%,transparent)}
@@ -646,8 +646,9 @@ function debt(){
 }
 function detail(c){
   const t=totals(c);
-  app.append(h("div",{class:"top"},h("button",{class:"g sm",onclick:()=>leave(()=>{cur=null;render()})},"← Geri"),h("div",{class:"inl"},h("button",{class:"sm",onclick:()=>ozet(c)},"Cari hesap özeti"),arm("Hesabı sıfırla",()=>closeAcc(c)),arm("Müşteriyi sil",()=>delC(c.id)))));
-  app.append(h("div",{class:"cbar"},h("div",{class:"av"},ini(c.name)),h("div",{class:"cn"},h("div",{class:"cname"},c.name),...(c.phone?[h("small",{},c.phone)]:[])),h("div",{class:"ck"},h("small",{},"Kalan"),bal(t.k))));if(c.fatura&&(c.fatura.vno||c.fatura.adres))app.append(h("div",{class:"mut"},[c.fatura.vno&&"VN: "+c.fatura.vno,c.fatura.adres].filter(Boolean).join(" · ")));
+  const chd=h("div",{class:"chead"});app.append(chd);
+  chd.append(h("div",{class:"top"},h("button",{class:"g sm",onclick:()=>leave(()=>{cur=null;render()})},"← Geri"),h("div",{class:"inl"},h("button",{class:"sm",onclick:()=>ozet(c)},"Cari hesap özeti"),arm("Hesabı sıfırla",()=>closeAcc(c)),arm("Müşteriyi sil",()=>delC(c.id)))));
+  chd.append(h("div",{class:"cbar"},h("div",{class:"av"},ini(c.name)),h("div",{class:"cn"},h("div",{class:"cname"},c.name),...(c.phone?[h("small",{},c.phone)]:[])),h("div",{class:"ck"},h("small",{},"Kalan"),bal(t.k))));if(c.fatura&&(c.fatura.vno||c.fatura.adres))app.append(h("div",{class:"mut"},[c.fatura.vno&&"VN: "+c.fatura.vno,c.fatura.adres].filter(Boolean).join(" · ")));
   app.append(h("div",{class:"card stats",style:"margin-top:10px"},h("div",{class:"stat"},h("small",{},"Sipariş"),h("b",{},fmt(t.o))),h("div",{class:"stat"},h("small",{},"Tahsilat"),h("b",{},fmt(t.p))),h("div",{class:"stat"},h("small",{},"Kalan"),bal(t.k))));
   app.append(pPendEl(c));pSync();
   PREQ.filter(r=>r.kind==="album"&&r.cid===c.id&&r.state==="merged"&&!r.seen).forEach(r=>{r.seen=Date.now();window.__preqUpd&&window.__preqUpd(r.id,{seen:r.seen})});
