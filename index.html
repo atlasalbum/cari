@@ -1363,7 +1363,7 @@ function pRulesEl(){
     h("div",{class:"mut",style:"font-size:13px"},"Firebase konsolu → Firestore Database → Kurallar (Rules). Bu metni, en sondaki iki kapanış parantezinin «}» hemen üstüne yapıştırıp «Yayınla» deyin. Mevcut kurallara dokunmayın."),
     pre,h("div",{class:"inl",style:"margin-top:8px"},h("button",{class:"sm",onclick:()=>pCopy(pRules(),"Kurallar kopyalandı. Firebase'e yapıştırıp Yayınla deyin.")},"Kuralları kopyala"),h("a",{href:"https://console.firebase.google.com/project/atlas-cari-43e86/firestore/rules",target:"_blank",rel:"noopener"},"Firebase kurallarını aç"))))}
 function pSafeEl(){
-  if(!PSAFE)return h("div",{class:"mut",style:"font-size:13px;margin-top:8px"},"Güvenlik testi: ilk giriş oluşturulunca otomatik yapılır.");
+  if(!PSAFE)return PORTAL.length?null:h("div",{class:"mut",style:"font-size:13px;margin-top:8px"},"Güvenlik testi: ilk giriş oluşturulunca otomatik yapılır.");
   if(PSAFE.ok)return h("div",{class:"neg",style:"font-size:13px;margin-top:8px"},"✓ Güvenlik testi geçti: fotoğrafçılar yalnızca kendi carisini görebiliyor.");
   return h("div",{class:"pos",style:"font-size:13px;margin-top:8px;font-weight:600"},PSAFE.leak?"⚠ Güvenlik testi geçmedi: fotoğrafçı hesabı sizin verilerinize erişebiliyor. Girişler kapatıldı. Firebase kurallarını kontrol edin.":"⚠ Firebase kuralları henüz eklenmemiş. Girişler kapalı tutuluyor. Kuralları ekleyip «Tekrar test et» deyin.")}
 async function pRun(label,fn,btn){if(btn)btn.disabled=true;try{return await fn()}catch(e){const c=e&&e.code||e&&e.message||String(e);alert(label+" yapılamadı ("+c+")."+(c==="auth/email-already-in-use"?" Bu e-posta başka bir şifreyle kayıtlı.":c==="auth/weak-password"?" Şifre en az 6 karakter olmalı.":c==="auth/invalid-email"?" E-posta adresi geçersiz.":c==="auth/invalid-credential"||c==="auth/wrong-password"?" Kayıtlı şifre artık geçerli değil (fotoğrafçı şifreyi değiştirmiş olabilir). Hesabı silip farklı bir e-postayla yeniden oluşturun.":c==="auth/network-request-failed"?" İnternet bağlantısı yok.":""))}finally{if(btn)btn.disabled=false}}
@@ -1396,7 +1396,7 @@ function pAccEl(c){
       h("div",{class:"mut",style:"font-size:13px;margin-top:6px"},p.access==="full"?"Tam denetim: sipariş ekler (fiyatlar sizin listenizden), albüm gönderir, ödeme bildirir (siz onaylayınca işlenir).":p.access==="part"?"Kısmi denetim: sipariş ekler ve albüm gönderir; ödeme bildiremez.":p.access==="ro"?"Sadece görüntüleme: kendi carisini görür, hiçbir şey ekleyemez veya silemez.":"Giriş kapalı: fotoğrafçı hiçbir şey göremez."),
       h("div",{class:"inl"},pSafeEl(),PSAFE&&!PSAFE.ok?tst:null)));
   }
-  if(!PSAFE||!PSAFE.ok)box.append(pRulesEl());
+  if(PSAFE&&!PSAFE.ok)box.append(pRulesEl());
   return box}
 window.__stmts=()=>[];
 
