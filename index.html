@@ -187,7 +187,7 @@ function stripe(){try{const sel=".row,.line,.sz:not(.mut),details.mrow";const cn
 /* ===== OTOMATİK YEDEK (seçilen klasöre, her değişiklikten sonra) ===== */
 const BK_KEEP=30;
 let bkDirName="",bkErr="";window.bkSrv=j=>{bkDirName=j.dir||bkDirName;if(j.err){bkState="err";bkErr=j.err}else{bkState="ok";if(j.time)bkTime=new Date(j.time)}bkUI()};
-let bkDir=null,bkState="off",bkTime=null,bkTimer=null,bkQ=Promise.resolve();
+let bkDir=null,bkState="wait",bkTime=null,bkTimer=null,bkQ=Promise.resolve();
 const localDay=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const hhmm=d=>d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("atlasCariBk",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -207,7 +207,7 @@ function bkUI(){
   if(bkState==="ok"){const m=document.getElementById("bkm");if(m)m.remove()}
   const el=document.getElementById("bk");
   if(el){
-    if(bkState==="na")el.style.display="none";
+    if(bkState==="na"||bkState==="wait")el.style.display="none";
     else{
       el.style.display="";el.className=bkState==="ok"?"ok":bkState==="off"?"":"bad";
       el.textContent=bkState==="ok"?(bkTime?"Yedek: "+hhmm(bkTime)+" ✓":"Otomatik yedek açık ✓"):bkState==="off"?"Otomatik yedek kapalı · klasör seç":bkState==="perm"?"Yedeği başlatmak için tıkla":"Yedek alınamadı · klasörü seç";
@@ -1484,7 +1484,9 @@ function pAccEl(c){
 window.__stmts=()=>[];
 
 render();
-bkInit();
+/* Yedek sorusu yalnızca yönetici girişi yapılınca başlar (fotoğrafçı bu adresi açsa da çıkmaz) */
+let bkGo=false;window.__bkGo=()=>{if(bkGo)return;bkGo=true;bkInit()};
+setTimeout(()=>{if(!window.__authKnown)window.__bkGo()},20000);
 </script>
 <script type="module">
 const ADMIN_EMAIL="cagatay.cayli@gmail.com";
@@ -1714,11 +1716,11 @@ async function main(){
   window.addEventListener("online",()=>status(lastSnap));
   window.addEventListener("offline",()=>status(lastSnap));
   Au.onAuthStateChanged(auth,u=>{
-    stop();
+    stop();window.__authKnown=true;
     if(u&&String(u.email||"").toLowerCase()!==ADMIN_EMAIL){const r=document.getElementById("app");if(r)r.textContent="";document.body.style.visibility="hidden";location.replace("portal.html");return}
     bar.style.display=u?"flex":"none";
     const gate=document.getElementById("gate");
-    if(u){if(gate)gate.remove();hideLogin();start()}
+    if(u){if(gate)gate.remove();hideLogin();start();window.__bkGo&&window.__bkGo()}
     else{if(!document.getElementById("gate")){const g=$("div",{id:"gate",style:"position:fixed;inset:0;z-index:75;background:var(--bg)"});document.body.append(g)}else gate.textContent="";ready=false;setChip("☁ Giriş gerekli",true);showLogin()}
   });
 }
