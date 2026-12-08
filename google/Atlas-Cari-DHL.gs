@@ -320,7 +320,7 @@ function kargoGorevi() {
     if (n === 3) {
       try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Atlas Cari: DHL kargo görevi çalışmıyor', 'Otomatik kargo takibi son 1,5 saattir hata veriyor.\n\nHata: ' + er.message + '\n\nDHL şifresi değiştiyse Apps Script > Proje Ayarları > Komut dosyası özellikleri içindeki DHL_SIFRE değerini güncelle.'); } catch (e2) {}
     }
-  } finally { lock.release(); }
+  } finally { lock.releaseLock(); }
 }
 
 /** Kurulum: zamanlanmış görevi açar (bir kez çalıştır). */
