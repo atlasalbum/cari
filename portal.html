@@ -295,9 +295,15 @@ Au.onAuthStateChanged(auth,async u=>{
     if(!old||old.access!==P.access){stop2();if(["ro","part","full"].includes(P.access))listen(u)}
     render()},()=>note("Girişiniz Atlas Albüm tarafından kapatıldı.")));
 });
-const stop2=()=>{uns2.forEach(f=>{try{f()}catch(e){}});uns2=[];C=null;R=[]};
+/* Otomatik kargo görevinin bulduğu takip no ve durumları siparişlerin üzerine uygula */
+let C0=null,KG={};
+function kgApply(){if(!C0){C=null;return}C=Object.assign({},C0,{orders:(C0.orders||[]).map(o=>{const k=KG[o.id];if(!k)return o;
+  if(o.cargo&&String(o.cargo)!==String(k.no))return o;if(!o.cargo&&o.kg===k.no)return o;if(!o.cargo&&o.st&&!["h","r","k"].includes(o.st))return o;
+  const n=Object.assign({},o,{cargo:k.no});if(k.st==="t")n.st="t";else if(!o.st||o.st==="h"||o.st==="r")n.st="k";if(k.dhlT&&!n.dhlT)n.dhlT=k.dhlT;return n})})}
+const stop2=()=>{uns2.forEach(f=>{try{f()}catch(e){}});uns2=[];C=null;C0=null;KG={};R=[]};
 function listen(u){
-  uns2.push(F.onSnapshot(F.doc(db,"customers",P.cid),s=>{try{C=s.exists()?JSON.parse(s.data().j):{name:P.name,orders:[],payments:[]}}catch(e){C={name:P.name,orders:[],payments:[]}}render()},e=>{if(e&&e.code==="permission-denied")note("Girişiniz Atlas Albüm tarafından kapatıldı.");else console.warn(e)}));
+  uns2.push(F.onSnapshot(F.query(F.collection(db,"kargo"),F.where("cid","==",P.cid)),s=>{KG={};s.docs.forEach(d=>{try{const k=JSON.parse(d.data().j);(k.oids||[]).forEach(id=>KG[id]=k)}catch(e){}});kgApply();render()},e=>console.warn("kargo",e&&e.code)));
+  uns2.push(F.onSnapshot(F.doc(db,"customers",P.cid),s=>{try{C0=s.exists()?JSON.parse(s.data().j):{name:P.name,orders:[],payments:[]}}catch(e){C0={name:P.name,orders:[],payments:[]}}kgApply();render()},e=>{if(e&&e.code==="permission-denied")note("Girişiniz Atlas Albüm tarafından kapatıldı.");else console.warn(e)}));
   if(P.access==="full"||P.access==="part")uns2.push(F.onSnapshot(F.query(F.collection(db,"portalReq"),F.where("uid","==",u.uid)),s=>{R=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>console.warn("req",e&&e.code)));
 }
 </script></body></html>

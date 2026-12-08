@@ -1064,12 +1064,28 @@ async function dhlSync(manual){
   }catch(e){DHLST.msg="DHL bağlantı hatası: "+(e&&e.message||e)}
   DHLST.busy=false;dhlRedraw();
 }
+/* Google'daki otomatik kargo görevinin bulduğu sonuçları ("kargo" bölümü) siparişlere işle */
+let KARGO=[],KGDUR=null,kgT=null;
+window.__kargoSet=list=>{KGDUR=null;KARGO=[];list.forEach(d=>{try{const j=JSON.parse(d.j);if(d.id==="_durum")KGDUR=j;else KARGO.push(j)}catch(e){}});kargoFold();dhlRedraw()};
+function kargoFold(){
+  clearTimeout(kgT);if(!KARGO.length)return;
+  if(window.__cloudReady&&!window.__cloudReady()){kgT=setTimeout(kargoFold,3000);return}
+  const touched=new Set();
+  KARGO.forEach(k=>{const c=customers.find(x=>x.id===k.cid);if(!c)return;(k.oids||[]).forEach(id=>{const o=(c.orders||[]).find(x=>x.id===id);if(!o)return;
+    if(!o.cargo){if(o.kg===k.no)return;/* elle kaldırılmış */if(o.st&&!["h","r","k"].includes(o.st))return;
+      o.cargo=k.no;o.kg=k.no;o.st=k.st==="t"?"t":"k";if(k.td)o.dhlTD=k.td;if(k.dhlT)o.dhlT=k.dhlT;touched.add(c);DHLST.log.unshift([o.st==="t"?"✓✓ Teslim edildi":"🚚 Kargoda",c.name,o.item,k.no])}
+    else if(String(o.cargo)===String(k.no)){o.kg=k.no;
+      if(k.st==="t"&&o.st!=="t"){o.st="t";if(k.dhlT)o.dhlT=k.dhlT;touched.add(c);DHLST.log.unshift(["✓✓ Teslim edildi",c.name,o.item,k.no])}
+      else if(k.st==="k"&&(!o.st||o.st==="h"||o.st==="r")){o.st="k";touched.add(c)}}})});
+  DHLST.log=DHLST.log.slice(0,30);touched.forEach(c=>save(c));
+}
 function dhlRedraw(){const el=document.getElementById("dhlBox");if(el)el.replaceWith(dhlCard())}
 function dhlCard(){
   const cf=dhlCfg(),on=!!(cf.url&&cf.key);
   const d=h("details",dopen?{open:"",id:"dhlBox"}:{id:"dhlBox"},h("summary",{},"🚚 DHL otomatik kargo takibi · "+(on?"açık":"kapalı")));d.ontoggle=()=>{dopen=d.open};
   const b=h("div",{class:"card",style:"margin-top:8px"});
-  b.append(h("div",{class:"mut",style:"font-size:13px"},"«Hazır» işaretlediğin siparişler, albüm gönderilirken yazılan kargo alıcısı DHL'deki alıcıyla eşleşince kendiliğinden «🚚 Kargoda» olur ve takip numarası eklenir (kargo alıcısı olmayan siparişler elle bağlanır); DHL teslim edince «✓✓ Teslim edildi»ye geçer. Program açıkken 20 dakikada bir kontrol edilir."));
+  b.append(h("div",{class:"mut",style:"font-size:13px"},"«Hazır» işaretlediğin siparişler, albüm gönderilirken yazılan kargo alıcısı DHL'deki alıcıyla eşleşince kendiliğinden «🚚 Kargoda» olur ve takip numarası eklenir (kargo alıcısı olmayan siparişler elle bağlanır); DHL teslim edince «✓✓ Teslim edildi»ye geçer. Google'daki otomatik görev bilgisayar kapalıyken de 30 dakikada bir kontrol eder; program açıkken ayrıca 20 dakikada bir bakılır."));
+  b.append(h("div",{style:"margin-top:8px;font-size:14px"},KGDUR&&KGDUR.at?(Date.now()-new Date(KGDUR.at)>2*3600e3?"⚠️ Otomatik görev en son "+new Date(KGDUR.at).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" tarihinde çalıştı":"✅ Otomatik görev çalışıyor · son kontrol "+hhmm(new Date(KGDUR.at))+" · "+KGDUR.n+" gönderi"+((KGDUR.un||[]).length?" · "+KGDUR.un.length+" eşleşmeyen":"")):"⏸ Otomatik görev (bilgisayar kapalıyken) henüz kurulmadı"));
   const u=h("input",{placeholder:"Apps Script web uygulaması adresi (…/exec)",value:cf.url||""}),k=h("input",{type:"password",placeholder:"CARI_ANAHTAR",value:cf.key||"",autocomplete:"off"});
   b.append(h("div",{class:"fg",style:"grid-template-columns:1fr;margin-top:8px"},h("label",{},"Köprü adresi",u),h("label",{},"Anahtar",k)),
     h("div",{class:"inl",style:"margin-top:8px"},
@@ -1643,6 +1659,7 @@ async function main(){
     unsubs.push(F.onSnapshot(F.collection(db,"questions"),snap=>{window.__qSet(snap.docs.map(d=>({...d.data(),id:d.id})))},e=>console.warn("questions",e&&e.code)));
     unsubs.push(F.onSnapshot(F.collection(db,"portal"),snap=>window.__portalSet(snap.docs.map(d=>({...d.data(),id:d.id}))),e=>console.warn("portal",e&&e.code)));
     unsubs.push(F.onSnapshot(F.collection(db,"portalPass"),snap=>{const m={};snap.docs.forEach(d=>m[d.id]=d.data());window.__ppassSet(m)},e=>console.warn("portalPass",e&&e.code)));
+    unsubs.push(F.onSnapshot(F.collection(db,"kargo"),snap=>window.__kargoSet(snap.docs.map(d=>({...d.data(),id:d.id}))),e=>console.warn("kargo",e&&e.code)));
     unsubs.push(F.onSnapshot(F.collection(db,"portalReq"),snap=>window.__preqSet(snap.docs.map(d=>({...d.data(),id:d.id}))),e=>console.warn("portalReq",e&&e.code)));
     unsubs.push(F.onSnapshot(F.collection(db,"webOrders"),snap=>{window.__webSet(snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>!x.hidden))},e=>window.__webErr(e&&e.code||"hata")));
   }
