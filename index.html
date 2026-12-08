@@ -1026,7 +1026,9 @@ function maskHit(name,masked){
   if(M.length<2||W.length<M.length)return false;
   let j=0;for(const m of M){const c=[...m],f=trU(c[0]);let ok=false;while(j<W.length){const w=W[j++];if(w.length===c.length&&trU(w[0])===f){ok=true;break}}if(!ok)return false}return true}
 function nameHit(a,b){if(/\*/.test(b))return maskHit(a,b);if(/\*/.test(a))return maskHit(b,a);a=trN(a);b=trN(b);if(!a||!b)return false;if(a===b)return true;const A=a.split(" "),B=b.split(" ");const [s,l]=A.length<=B.length?[A,B]:[B,A];return s.length>=2&&s.every(w=>l.includes(w))}
-const ordNames=(c,o)=>o.ship&&o.ship.n?[o.ship.n]:[...new Set([c.name,c.fatura&&c.fatura.faturalanan].filter(Boolean))];
+/* Eşleştirme yalnızca albüm gönderilirken yazılan kargo alıcısına göre yapılır (fatura/müşteri adına göre değil) */
+const ordNames=(c,o)=>o.ship&&o.ship.n?[o.ship.n]:[];
+const ilHit=(o,x)=>{const il=trN(x.il);return !!il&&trN((o.ship&&o.ship.a)||o.addr||"").includes(il)};
 async function dhlSync(manual){
   const cf=dhlCfg();if(!cf.url||!cf.key||DHLST.busy)return;
   if(window.__cloudReady&&!window.__cloudReady())return;
@@ -1049,6 +1051,8 @@ async function dhlSync(manual){
     const map=fresh.map(x=>({x,cs:cand(x)}));
     map.forEach(({x,cs})=>{
       if(!cs.length){if(!x.teslim||daysSince(String(x.tarih).slice(0,10))<=3)un.push(x);return}
+      /* aynı isim desenine birden çok sipariş uyuyorsa, adresinde DHL'deki il geçenleri tercih et */
+      if(cs.length>1){const ci=cs.filter(([c,o])=>ilHit(o,x));if(ci.length)cs.splice(0,cs.length,...ci)}
       /* aynı alıcıya aynı listede birden çok gönderi varsa karar verme, elle bağlansın */
       const rivals=map.filter(m=>m.x!==x&&m.cs.some(p=>cs.some(q=>q[1]===p[1])));
       if(rivals.length){un.push(Object.assign({cok:1},x));return}
@@ -1065,7 +1069,7 @@ function dhlCard(){
   const cf=dhlCfg(),on=!!(cf.url&&cf.key);
   const d=h("details",dopen?{open:"",id:"dhlBox"}:{id:"dhlBox"},h("summary",{},"🚚 DHL otomatik kargo takibi · "+(on?"açık":"kapalı")));d.ontoggle=()=>{dopen=d.open};
   const b=h("div",{class:"card",style:"margin-top:8px"});
-  b.append(h("div",{class:"mut",style:"font-size:13px"},"«Hazır» işaretlediğin siparişler, DHL'deki gönderinin alıcı adıyla eşleşince kendiliğinden «🚚 Kargoda» olur ve takip numarası eklenir; DHL teslim edince «✓✓ Teslim edildi»ye geçer. Program açıkken 20 dakikada bir kontrol edilir."));
+  b.append(h("div",{class:"mut",style:"font-size:13px"},"«Hazır» işaretlediğin siparişler, albüm gönderilirken yazılan kargo alıcısı DHL'deki alıcıyla eşleşince kendiliğinden «🚚 Kargoda» olur ve takip numarası eklenir (kargo alıcısı olmayan siparişler elle bağlanır); DHL teslim edince «✓✓ Teslim edildi»ye geçer. Program açıkken 20 dakikada bir kontrol edilir."));
   const u=h("input",{placeholder:"Apps Script web uygulaması adresi (…/exec)",value:cf.url||""}),k=h("input",{type:"password",placeholder:"CARI_ANAHTAR",value:cf.key||"",autocomplete:"off"});
   b.append(h("div",{class:"fg",style:"grid-template-columns:1fr;margin-top:8px"},h("label",{},"Köprü adresi",u),h("label",{},"Anahtar",k)),
     h("div",{class:"inl",style:"margin-top:8px"},
