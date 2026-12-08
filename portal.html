@@ -94,6 +94,16 @@ const campCard=()=>{const CM=Array.isArray(P.camps)?P.camps:[];return h("div",{c
 function giftBadge(o){let n=0;if(/\(hediye\)$/.test(o.item||""))n=+o.qty||0;else{const m=/(\d+) adet hediye/.exec(o.promo||"");if(m)n=+m[1]}
   if(!n)return null;const all=n>=(+o.qty||0);
   return h("span",{title:o.promo||"Kampanya hediyesi",style:"display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#e8f7ec;color:#137a35;border:1px solid #9ad7ab;vertical-align:middle"},"🎁 "+(all?"HEDİYE":n+" adet hediye"))}
+function shipDlg(o){
+  const sp=o.ship||{},row=(l,v)=>v?h("div",{style:"display:grid;grid-template-columns:120px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#333)"},h("span",{style:"opacity:.7"},l),h("b",{style:"white-space:pre-wrap;font-weight:600"},v)):null;
+  const pay=o.spay==="alici"?"Alıcı ödemeli":o.spay==="gonderici"?"Gönderici ödemeli":"";
+  const m=h("div",{class:"mdl",onclick:e=>{if(e.target===m)m.remove()}},h("div",{class:"card",style:"max-width:520px;width:100%"},
+    h("b",{style:"font-size:17px"},"📦 Kargo fişi"),h("div",{style:"opacity:.7;font-size:13px;margin:2px 0 10px"},o.item+" × "+o.qty+(o.cover?" · Kapak: "+o.cover:"")),
+    row("Alıcı",sp.n||""),row("Telefon",sp.t||""),row("Adres",sp.a||o.addr||""),row("Ödeme",pay),
+    row("Kargo","DHL eCommerce"),row("Takip no",o.cargo?String(o.cargo):"Henüz kargoya verilmedi"),
+    o.dhlT?row("Teslim",fmtD(String(o.dhlT).slice(0,10))+(String(o.dhlT).length>10?" "+String(o.dhlT).slice(11,16):"")):null,
+    h("div",{style:"margin-top:12px;text-align:right"},h("button",{onclick:()=>m.remove()},"Kapat"))));
+  document.body.append(m)}
 function render(){
   if(busy)return;
   if(!P){return}
@@ -123,8 +133,10 @@ function render(){
   const ol=h("div",{class:"list"}),os=[...(C.orders||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   if(!os.length)ol.append(h("div",{class:"empty"},"Sipariş yok."));
   os.forEach(o=>{const st=/^İndirim/.test(o.item)?null:(o.st||"r"),tes=Math.min(Math.max(+o.tes||0,0),+o.qty||0);
-    ol.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),giftBadge(o),st?h("span",{class:"tag "+st},STN[st]||st):null,tes?h("span",{class:"tag k"},tes+" teslim · "+((+o.qty||0)-tes)+" kalan"):null,
-      o.promo?h("small",{style:"color:var(--acc,#0a7)"},"🎁 Kampanya uygulandı: "+o.promo):null,h("small",{},fmtD(o.date)+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.note?" · "+o.note:""))),h("b",{},fmt((+o.qty||0)*(+o.unit||0)-(+o.discount||0)))))});
+    ol.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),giftBadge(o),(o.ship||o.addr)?h("button",{style:"margin-left:6px;padding:2px 10px;font-size:13px;min-height:0;vertical-align:middle",onclick:()=>shipDlg(o)},"📦 Kargo fişi"):null,st?h("span",{class:"tag "+st},STN[st]||st):null,tes?h("span",{class:"tag k"},tes+" teslim · "+((+o.qty||0)-tes)+" kalan"):null,
+      o.promo?h("small",{style:"color:var(--acc,#0a7)"},"🎁 Kampanya uygulandı: "+o.promo):null,
+      o.cargo&&(st==="k"||st==="t")?h("div",{style:"display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0;font-size:14px"},h("span",{},"🚚 DHL takip no: "),h("b",{style:"letter-spacing:.03em;user-select:all"},String(o.cargo)),h("button",{style:"padding:2px 10px;font-size:13px;min-height:0",onclick:e=>{const t=String(o.cargo),bt=e.currentTarget;const ok=()=>{bt.textContent="✓ Kopyalandı";setTimeout(()=>bt.textContent="Kopyala",1500)};try{navigator.clipboard.writeText(t).then(ok,ok)}catch(_){ok()}}},"Kopyala"),st==="t"&&o.dhlT?h("small",{},"teslim: "+fmtD(String(o.dhlT).slice(0,10))+(String(o.dhlT).length>10?" "+String(o.dhlT).slice(11,16):"")):null):null,
+      h("small",{},fmtD(o.date)+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.note?" · "+o.note:""))),h("b",{},fmt((+o.qty||0)*(+o.unit||0)-(+o.discount||0)))))});
   const pl=h("div",{class:"list"}),ps=[...(C.payments||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   if(!ps.length)pl.append(h("div",{class:"empty"},"Ödeme yok."));
   ps.forEach(p=>pl.append(h("div",{class:"line"},h("div",{},h("b",{},p.type||"Ödeme"),h("small",{},fmtD(p.date)+(p.note?" · "+p.note:""))),h("b",{class:"neg"},fmt(p.amount)))));

@@ -593,7 +593,7 @@ function list(){
   kd.append(h("div",{class:"card warn",style:"margin-top:8px"},h("b",{},"Dikkat: genel kampanya ayarı"),h("div",{class:"mut"},"Burada yaptığınız değişiklik (ör. 5+1 kampanyasını 6+1 yapmak) kampanyanın açık olduğu TÜM müşterileri etkiler. Bir kampanyanın hangi müşteriye uygulanacağını o müşterinin sayfasındaki «Müşteri için uygulanan kampanyalar» bölümünden işaretleyerek seçersiniz.")));
   kd.append(...promoEditor(promos,PRICES.map(x=>x[0]),()=>{savePromos();kopen=true;render()},"Bu kampanya silinecek ve hiçbir müşteriye uygulanmayacak. Emin misiniz?"));
   if(!promos.length)kd.append(h("div",{class:"inl",style:"margin-top:8px"},h("button",{class:"g",onclick:()=>{promos.push({all:true,except:["Tasarım ücreti"],buy:5,free:1});savePromos();kopen=true;render()}},"Varsayılan kampanyayı geri yükle (tüm ürünler 5 al 1 hediye, Tasarım ücreti hariç)")));
-  app.append(kd);
+  app.append(kd);app.append(dhlCard());
   const fi=h("input",{type:"file",accept:".json",style:"display:none"});fi.onchange=()=>restore(fi.files[0]);
   app.append(h("h2",{},"Çöp kutusu"),trashBox());app.append(h("h2",{},"Yedekleme"),h("p",{class:"mut",id:"drv"},driveText()),h("div",{class:"inl"},h("button",{onclick:bkPick},"Otomatik yedek klasörü seç"),h("button",{class:"g",onclick:backup},"Yedek indir"),h("button",{class:"g",onclick:()=>fi.click()},"Yedekten yükle"),fi),h("p",{class:"mut",id:"bks"},bkText()),h("p",{class:"mut"},"Her sipariş, ödeme veya müşteri değişikliğinden sonra seçtiğiniz klasöre Atlas-Cari-SON.json ve günlük dosya yazılır, son "+BK_KEEP+" günün dosyası tutulur. Ayrıca program açıldığında ve değişiklik yapıldıkça en fazla 10 dakikada bir saatli geçmiş kopya (Atlas-Cari-tarih_saat-dakika.json, son "+BK_SNAP+" kopya) alınır. Bir hata yaparsanız Yedekten yükle ile hatadan önceki saatli kopyayı seçin."),h("p",{class:"mut"},"Son yedek: "+(lb||"yok")));
   app=ROOT;root.append(h("div",{class:"cols lst"},A,M,B));
@@ -1014,6 +1014,63 @@ const STK=Object.keys(STN);
 function stageDlg(title,st,cargo,onSave){
   editDlg(title,[{k:"st",l:"Durum",sel:STK.map(k=>STN[k]),v:STN[st]||STN.h},{k:"cargo",l:"Kargo takip no (isteğe bağlı)",v:cargo||""}],v=>{const k=STK.find(x=>STN[x]===v.st)||"h";onSave(k,v.cargo.trim())});
 }
+
+/* ===== DHL eCommerce otomatik kargo takibi (Apps Script köprüsü üzerinden) ===== */
+let dopen=false,DHLST={busy:false,msg:"",un:[],log:[]};
+const dhlCfg=()=>EXT.dhl||{};
+const trN=s=>String(s||"").toLocaleLowerCase("tr").replace(/[çğıöşüâîû]/g,ch=>({ç:"c",ğ:"g",ı:"i",ö:"o",ş:"s",ü:"u",â:"a",î:"i",û:"u"}[ch])).replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+function nameHit(a,b){a=trN(a);b=trN(b);if(!a||!b)return false;if(a===b)return true;const A=a.split(" "),B=b.split(" ");const [s,l]=A.length<=B.length?[A,B]:[B,A];return s.length>=2&&s.every(w=>l.includes(w))}
+const ordNames=(c,o)=>o.ship&&o.ship.n?[o.ship.n]:[...new Set([c.name,c.fatura&&c.fatura.faturalanan].filter(Boolean))];
+async function dhlSync(manual){
+  const cf=dhlCfg();if(!cf.url||!cf.key||DHLST.busy)return;
+  if(window.__cloudReady&&!window.__cloudReady())return;
+  DHLST.busy=true;DHLST.msg="DHL'den gönderiler alınıyor…";dhlRedraw();
+  try{
+    const r=await fetch(cf.url+(cf.url.includes("?")?"&":"?")+"k="+encodeURIComponent(cf.key)+"&d=10"+(manual?"&taze=1":""));
+    const j=await r.json();
+    if(!j.ok)throw new Error(j.err==="yetki"?"Anahtar hatalı (CARI_ANAHTAR)":j.err||"bilinmeyen hata");
+    const L=j.list||[],touched=new Set(),log=[],un=[];
+    const byCargo=new Map();customers.forEach(c=>(c.orders||[]).forEach(o=>{if(o.cargo)byCargo.set(String(o.cargo),[c,o])}));
+    /* 1) daha önce bağlanmış gönderilerin durumunu güncelle */
+    L.forEach(x=>{const hit=byCargo.get(x.no);if(!hit)return;const [c,o]=hit;
+      if(x.teslim&&o.st!=="t"){o.st="t";o.dhlT=x.teslimTarih||"";touched.add(c);log.push(["✓✓ Teslim edildi",c.name,o.item,x.no])}
+      else if(!x.teslim&&(!o.st||o.st==="h"||o.st==="r")){o.st="k";touched.add(c);log.push(["🚚 Kargoda",c.name,o.item,x.no])}});
+    /* 2) yeni gönderileri alıcı adına göre Hazır siparişlerle eşleştir */
+    const fresh=L.filter(x=>!byCargo.has(x.no));
+    const cand=x=>{const out=[];const xd=String(x.tarih||"").slice(0,10);
+      customers.forEach(c=>(c.orders||[]).forEach(o=>{if(o.cargo||!(o.st==="r"||o.st==="k"))return;if(xd&&o.date&&o.date>xd)return;if(xd&&o.date&&daysSince(o.date)-daysSince(xd)>45)return;
+        if(ordNames(c,o).some(n=>nameHit(n,x.alici)))out.push([c,o])}));return out};
+    const map=fresh.map(x=>({x,cs:cand(x)}));
+    map.forEach(({x,cs})=>{
+      if(!cs.length){if(!x.teslim||daysSince(String(x.tarih).slice(0,10))<=3)un.push(x);return}
+      /* aynı alıcıya aynı listede birden çok gönderi varsa karar verme, elle bağlansın */
+      const rivals=map.filter(m=>m.x!==x&&m.cs.some(p=>cs.some(q=>q[1]===p[1])));
+      if(rivals.length){un.push(Object.assign({cok:1},x));return}
+      cs.forEach(([c,o])=>{o.cargo=x.no;o.st=x.teslim?"t":"k";if(x.td)o.dhlTD=x.td;if(x.teslim&&x.teslimTarih)o.dhlT=x.teslimTarih;touched.add(c);byCargo.set(x.no,[c,o]);log.push([x.teslim?"✓✓ Teslim edildi":"🚚 Kargoda",c.name,o.item,x.no])})});
+    touched.forEach(c=>save(c));
+    DHLST.un=un;DHLST.log=log.concat(DHLST.log).slice(0,30);
+    EXT.dhl=Object.assign({},cf,{last:new Date().toISOString(),n:L.length});saveExt();
+    DHLST.msg="Son kontrol: "+hhmm(new Date())+" · "+L.length+" gönderi · "+(log.length?log.length+" sipariş güncellendi":"yeni güncelleme yok")+(un.length?" · "+un.length+" eşleşmeyen":"");
+  }catch(e){DHLST.msg="DHL bağlantı hatası: "+(e&&e.message||e)}
+  DHLST.busy=false;dhlRedraw();
+}
+function dhlRedraw(){const el=document.getElementById("dhlBox");if(el)el.replaceWith(dhlCard())}
+function dhlCard(){
+  const cf=dhlCfg(),on=!!(cf.url&&cf.key);
+  const d=h("details",dopen?{open:"",id:"dhlBox"}:{id:"dhlBox"},h("summary",{},"🚚 DHL otomatik kargo takibi · "+(on?"açık":"kapalı")));d.ontoggle=()=>{dopen=d.open};
+  const b=h("div",{class:"card",style:"margin-top:8px"});
+  b.append(h("div",{class:"mut",style:"font-size:13px"},"«Hazır» işaretlediğin siparişler, DHL'deki gönderinin alıcı adıyla eşleşince kendiliğinden «🚚 Kargoda» olur ve takip numarası eklenir; DHL teslim edince «✓✓ Teslim edildi»ye geçer. Program açıkken 20 dakikada bir kontrol edilir."));
+  const u=h("input",{placeholder:"Apps Script web uygulaması adresi (…/exec)",value:cf.url||""}),k=h("input",{type:"password",placeholder:"CARI_ANAHTAR",value:cf.key||"",autocomplete:"off"});
+  b.append(h("div",{class:"fg",style:"grid-template-columns:1fr;margin-top:8px"},h("label",{},"Köprü adresi",u),h("label",{},"Anahtar",k)),
+    h("div",{class:"inl",style:"margin-top:8px"},
+      h("button",{class:"sm",onclick:()=>{EXT.dhl=Object.assign({},cf,{url:u.value.trim(),key:k.value.trim()});saveExt();dopen=true;dhlSync(true)}},"Kaydet ve şimdi kontrol et"),
+      on?h("button",{class:"g sm",onclick:()=>dhlSync(true)},"Şimdi kontrol et"):null),
+    h("div",{class:"mut",style:"margin-top:8px"},DHLST.busy?"⏳ "+DHLST.msg:DHLST.msg||(cf.last?"Son kontrol: "+new Date(cf.last).toLocaleString("tr-TR"):"")));
+  if(DHLST.log.length)b.append(h("b",{style:"display:block;margin-top:10px"},"Son güncellemeler"),...DHLST.log.slice(0,10).map(([s,n,it,no])=>h("div",{class:"line"},h("div",{},h("b",{},n+" · "+it),h("small",{},s+" · takip no "+no)))));
+  if(DHLST.un.length)b.append(h("b",{style:"display:block;margin-top:10px"},"Eşleşmeyen DHL gönderileri"),h("div",{class:"mut",style:"font-size:13px"},"Alıcı adı «Hazır» bir siparişle eşleşmedi ya da aynı kişiye birden çok gönderi var. Gerekirse siparişin durum düğmesinden takip numarasını elle girebilirsin."),
+    ...DHLST.un.slice(0,15).map(x=>h("div",{class:"line"},h("div",{},h("b",{},x.alici||"(isimsiz)"),h("small",{},[fmtD(String(x.tarih).slice(0,10)),x.il,x.teslim?"teslim edildi":"yolda",x.cok?"aynı alıcıya birden çok gönderi":""].filter(Boolean).join(" · "))),h("button",{class:"g sm",title:"Takip numarasını kopyala",onclick:()=>{try{navigator.clipboard.writeText(x.no)}catch(e){}pToast("Kopyalandı: "+x.no)}},x.no))));
+  d.append(b);return d}
+setTimeout(()=>dhlSync(false),9000);setInterval(()=>dhlSync(false),20*60*1000);
 
 /* ---- Ek ayarlar (ayrı belge: settings/ext) ---- */
 const DEF_TPL="Merhaba {ad}, Atlas Albüm cari hesabınızda {tarih} itibarıyla {bakiye} ödenmemiş bakiye bulunmaktadır ({gun} gündür bekleyen). Uygun olduğunuzda ödemenizi rica ederiz. İyi çalışmalar dileriz.";
