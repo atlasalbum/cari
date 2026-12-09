@@ -502,7 +502,7 @@ function stBadge(c,o){const t=stOf(o);if(!t)return null;return h("button",{class
 const prevUnits=(c,n)=>sales(c).filter(x=>x.item===n||x.item===n+" (hediye)").reduce((a,x)=>a+x.qty,0);
 let draft=null;
 /* Müşteri sayfası: sipariş arama + teslim edilenleri tek panelde toplama */
-let oq="",oqC=null,oqOpen=false;
+let oq="",oqC=null,oqOpen=false,payOpen=false;
 const ordTxt=o=>trN([o.cover,o.ship&&o.ship.n,o.ship&&o.ship.a,o.addr,o.note,o.item,o.cargo,o.promo,o.date&&fmtD(o.date)].filter(Boolean).join(" "));
 function ordGroup(ob,os,qIn,qCnt){
   const rows=[...ob.querySelectorAll(":scope>.line")];if(rows.length!==os.length)return;
@@ -717,7 +717,9 @@ function detail(c){
   const ps=[...(c.payments||[])].sort((a,b)=>b.date.localeCompare(a.date));
   if(!ps.length)pb.append(h("div",{class:"empty"},"Tahsilat yok."));
   ps.forEach(p=>pb.append(h("div",{class:"line"},h("div",{},h("b",{},p.type),p.by==="f"?h("span",{class:"due",style:"color:var(--acc)"},"📱 fotoğrafçı bildirdi"):null,h("small",{},p.date+(p.note?" · "+p.note:""))),h("div",{class:"inl"},h("b",{class:"neg"},fmt(p.amount)),h("button",{class:"g sm",onclick:()=>editPay(c,p)},"Düzenle"),arm("Sil",()=>{trashPush("p",c,p);c.payments=c.payments.filter(x=>x.id!==p.id);save(c)})))));
-  app.append(pb);
+  const pSum=h("summary",{},"Yapılan tahsilatlar ("+ps.length+")"+(ps.length?" · son: "+fmtD(ps[0].date)+" "+fmt(ps[0].amount):"")),pDet=h("details",{style:"margin-top:8px"},pSum,pb);
+  pDet.open=payOpen;pDet.ontoggle=()=>{payOpen=pDet.open};
+  app.append(pDet);
   app.append(h("h2",{},"Sipariş ekle"),grid);
   app=R;app.append(h("h2",{},"Verilen siparişler"));
   if(oqC!==c.id){oqC=c.id;oq="";oqOpen=false}
