@@ -713,6 +713,11 @@ function detail(c){
   const pd=h("input",{type:"date",value:today()}),pa=h("input",{placeholder:"Tutar (TL)"}),pt=h("select");PAY.forEach(x=>pt.append(h("option",{value:x},x)));
   const pn=h("input",{placeholder:"Not (isteğe bağlı)"});
   app.append(h("h2",{},"Tahsilat ekle"),h("div",{class:"card"},h("div",{class:"inl"},pd,pa,pt,pn,h("button",{onclick:()=>{const a=num(pa.value);if(a<=0)return;c.payments=[...(c.payments||[]),{id:uid(),date:pd.value||today(),amount:a,type:pt.value,note:pn.value.trim()}];save(c)}},"Ekle"))));
+  const pb=h("div",{class:"card",style:"margin-top:8px;max-height:300px;overflow-y:auto"});
+  const ps=[...(c.payments||[])].sort((a,b)=>b.date.localeCompare(a.date));
+  if(!ps.length)pb.append(h("div",{class:"empty"},"Tahsilat yok."));
+  ps.forEach(p=>pb.append(h("div",{class:"line"},h("div",{},h("b",{},p.type),p.by==="f"?h("span",{class:"due",style:"color:var(--acc)"},"📱 fotoğrafçı bildirdi"):null,h("small",{},p.date+(p.note?" · "+p.note:""))),h("div",{class:"inl"},h("b",{class:"neg"},fmt(p.amount)),h("button",{class:"g sm",onclick:()=>editPay(c,p)},"Düzenle"),arm("Sil",()=>{trashPush("p",c,p);c.payments=c.payments.filter(x=>x.id!==p.id);save(c)})))));
+  app.append(pb);
   app.append(h("h2",{},"Sipariş ekle"),grid);
   app=R;app.append(h("h2",{},"Verilen siparişler"));
   if(oqC!==c.id){oqC=c.id;oq="";oqOpen=false}
@@ -724,12 +729,7 @@ function detail(c){
   os.forEach((o,i)=>ob.append(h("div",{class:"line"},h("div",{},h("b",{},o.item+" × "+o.qty),giftBadge(o),stBadge(c,o),tesInfo(o),stOf(o)==="h"?dueBadge(o.date):null,o.site?h("span",{class:"due"},"🌐 site"):null,o.by==="f"?h("span",{class:"due",style:"color:var(--acc)"},o.album?"📸 fotoğrafçı albüm gönderdi":"📱 fotoğrafçı ekledi"):null,o.drive?h("a",{class:"due",href:o.drive,target:"_blank",rel:"noopener",style:"color:var(--acc);text-decoration:none"},"📁 Sayfalar (Drive)"):null,(o.ship||o.addr)?h("button",{class:"due",style:"cursor:pointer;border:0;font:inherit;font-size:inherit",title:"10x15 kargo etiketi yazdır",onclick:()=>pLabel(c,o)},"📦 Kargo etiketi"):null,o.cover?h("button",{class:"due",title:o.cvc?"Kopyalandı: "+fmtD(new Date(o.cvc).toISOString())+" · tekrar kopyalamak için tıklayın":"Kapak yazısını kopyala",style:"cursor:pointer;font:inherit;font-size:inherit;border:"+(o.cvc?"1px solid #9ad7ab;background:#e8f7ec;color:#137a35;font-weight:700":"0"),onclick:e=>pCover(o,e.currentTarget)},o.cvc?"✅ Kapak yazısı kopyalandı":"🏷 Kapak yazısı"):null,h("small",{},o.date+" · birim "+fmt(o.unit)+(o.discount?" · indirim "+fmt(o.discount):"")+(o.promo?" · "+o.promo:"")+(o.note?" · "+o.note:""))),h("div",{class:"inl"},h("b",{},fmt(amt(o))),(+o.qty||0)>1&&(stOf(o)==="h"||tesOf(o)>0)?h("button",{class:"g sm",title:"Bu siparişin bir kısmını teslim edildi olarak işaretle",onclick:()=>tesDlg(c,o)},"Teslim ekle"):null,h("button",{class:"g sm",onclick:()=>editOrder(c,o)},"Düzenle"),arm("Sil",()=>{trashPush("o",c,o);c.orders=c.orders.filter(x=>x.id!==o.id);save(c)})))));
   ordGroup(ob,os,qIn,qCnt);
   app.append(ob);
-  app.append(h("h2",{},"Tahsilatlar"));
-  const pb=h("div",{class:"card",style:"margin-top:8px"});
-  const ps=[...(c.payments||[])].sort((a,b)=>b.date.localeCompare(a.date));
-  if(!ps.length)pb.append(h("div",{class:"empty"},"Tahsilat yok."));
-  ps.forEach(p=>pb.append(h("div",{class:"line"},h("div",{},h("b",{},p.type),p.by==="f"?h("span",{class:"due",style:"color:var(--acc)"},"📱 fotoğrafçı bildirdi"):null,h("small",{},p.date+(p.note?" · "+p.note:""))),h("div",{class:"inl"},h("b",{class:"neg"},fmt(p.amount)),h("button",{class:"g sm",onclick:()=>editPay(c,p)},"Düzenle"),arm("Sil",()=>{trashPush("p",c,p);c.payments=c.payments.filter(x=>x.id!==p.id);save(c)})))));
-  app.append(pb);archList(c);
+  archList(c);
   app=L;custPrices(c);custPromos(c);L.append(pAccEl(c));
   app=ROOT;ROOT.append(h("div",{class:"cols dt"},L,R));
 }
