@@ -167,6 +167,7 @@ button.rc.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(
 .vch .c b.gh{position:absolute;left:12%;right:12%;bottom:0;border:1.5px dashed color-mix(in srgb,var(--ink) 45%,transparent);border-bottom:0;border-radius:4px 4px 0 0;pointer-events:none;z-index:1}
 .lg.gh{border:1.5px dashed color-mix(in srgb,var(--ink) 45%,transparent);background:transparent!important}
 @media (min-width:761px){.rgrid{grid-template-columns:1fr 1fr}.rc .v{font-size:20px}}
+.wkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 10px}.wkt{border:1px solid var(--line);border-radius:10px;padding:9px 11px}.wkn{font-weight:700;font-size:14px}.wkq{font-size:20px;font-weight:800;margin-top:2px}.wkc{font-size:12px;opacity:.7;margin-top:3px;max-height:3.6em;overflow:hidden}
 </style></head>
 <body><div id="gate" style="position:fixed;inset:0;z-index:75;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--mut);font:15px system-ui,sans-serif;text-align:center;padding:20px">Giriş kontrol ediliyor…</div><div id="app"></div><div id="bk" style="display:none"></div>
 
@@ -519,7 +520,7 @@ function waitBox(cs,all){
     G.forEach(([g,lab])=>{const ks=Object.keys(M[g]);if(!ks.length)return;
       const gq=ks.reduce((t,k)=>t+M[g][k].q,0);
       panel.append(h("div",{style:"font-weight:700;margin:8px 0 2px"},lab+" · "+gq+" adet"));
-      ks.sort().forEach(k=>panel.append(h("div",{style:"display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)"},h("div",{},h("b",{},k),M[g][k].c.length?h("div",{class:"mut",style:"font-size:13px"},M[g][k].c.join(" · ")):null),h("b",{style:"white-space:nowrap"},M[g][k].q+" adet"))))})}
+      const gr=h("div",{class:"wkg"});ks.sort().forEach(k=>gr.append(h("div",{class:"wkt",title:M[g][k].c.join(" · ")},h("div",{class:"wkn"},k),h("div",{class:"wkq"},M[g][k].q+" adet"),M[g][k].c.length?h("div",{class:"wkc"},M[g][k].c.join(" · ")):null)));panel.append(gr)})}
   return {btn,panel}}
 
 /* Müşteri sayfası: sipariş arama + teslim edilenleri tek panelde toplama */
