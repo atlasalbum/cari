@@ -502,18 +502,23 @@ function stBadge(c,o){const t=stOf(o);if(!t)return null;return h("button",{class
 const prevUnits=(c,n)=>sales(c).filter(x=>x.item===n||x.item===n+" (hediye)").reduce((a,x)=>a+x.qty,0);
 let draft=null;
 /* Müşteri sayfası: bekleyen işler (onay bekleyen + hazırlanan + kargoya verilecek) */
-let WKO=false;
+let WKO=false,WKA=false;
 const noWork=it=>/^İndirim/i.test(it||"")||/tasar[ıi]m/i.test(it||"");
-function waitBox(c){
+/* cs: müşteri listesi; all: ana ekran (tüm müşteriler) */
+function waitBox(cs,all){
+  cs=Array.isArray(cs)?cs:[cs];
   const G=[["w","⏳ Onay bekliyor"],["h","🛠 Hazırlanıyor"],["r","📦 Hazır · kargoya verilecek"]],M={w:{},h:{},r:{}};let n=0;
-  const add=(g,it,q,cv)=>{if(noWork(it))return;q=+q||1;const m=M[g][it]=M[g][it]||{q:0,c:[]};m.q+=q;if(cv)m.c.push(cv);n+=q};
-  (c.orders||[]).forEach(o=>{if(o.st==="h"||o.st==="r")add(o.st,o.item,o.qty,o.cover)});
-  try{pOrdPend(c.id).forEach(r=>add("w",r.item,r.qty,r.cover))}catch(e){}
-  const btn=h("button",{class:"stat",style:"background:none;border:0;border-left:1px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer",onclick:()=>{WKO=!WKO;render()}},h("small",{},"Bekleyen iş "+(n?(WKO?"▴":"▾"):"")),h("b",{},n+" adet"));
+  const add=(g,it,q,lbl)=>{if(noWork(it))return;q=+q||1;const m=M[g][it]=M[g][it]||{q:0,c:[]};m.q+=q;if(lbl)m.c.push(lbl);n+=q};
+  const lb=(c,cv)=>all?c.name+(cv?" ("+cv+")":""):cv;
+  cs.forEach(c=>{(c.orders||[]).forEach(o=>{if((o.st==="h"||o.st==="r")&&remOf(o)>0)add(o.st,o.item,remOf(o),lb(c,o.cover))});
+    try{pOrdPend(c.id).forEach(r=>add("w",r.item,r.qty,lb(c,r.cover)))}catch(e){}});
+  const open=all?WKA:WKO;
+  const btn=h("button",{class:"stat",style:"background:none;border:0;border-left:1px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer",onclick:()=>{if(all)WKA=!WKA;else WKO=!WKO;render()}},h("small",{},(all?"Bekleyen işler ":"Bekleyen iş ")+(n?(open?"▴":"▾"):"")),h("b",{class:all?"prep":""},n+" adet"));
   let panel=null;
-  if(WKO&&n){panel=h("div",{class:"card",style:"margin-top:8px"});
+  if(open&&n){panel=h("div",{class:"card",style:"margin-top:8px"});
     G.forEach(([g,lab])=>{const ks=Object.keys(M[g]);if(!ks.length)return;
-      panel.append(h("div",{style:"font-weight:700;margin:8px 0 2px"},lab));
+      const gq=ks.reduce((t,k)=>t+M[g][k].q,0);
+      panel.append(h("div",{style:"font-weight:700;margin:8px 0 2px"},lab+" · "+gq+" adet"));
       ks.sort().forEach(k=>panel.append(h("div",{style:"display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)"},h("div",{},h("b",{},k),M[g][k].c.length?h("div",{class:"mut",style:"font-size:13px"},M[g][k].c.join(" · ")):null),h("b",{style:"white-space:nowrap"},M[g][k].q+" adet"))))})}
   return {btn,panel}}
 
@@ -582,7 +587,9 @@ function list(){
   const lb=lastBk(),old=!lb||(Date.now()-new Date(lb).getTime())>7*864e5;
   if(customers.length&&old)app.append(h("div",{class:"card warn"},h("b",{},"Yedek alın. "),lb?"Son yedek "+lb+" tarihinde alındı.":"Henüz yedek alınmadı.",h("div",{class:"mut"},"Veriler bu bilgisayardaki tarayıcıda durur. Aşağıdan «Otomatik yedek klasörü seç» ile yedeklemeyi otomatik hale getirin.")));
   {const pb=pBanner();if(pb)app.append(pb)}
-  app.append(h("div",{class:"card stats s4",style:"margin-top:10px"},h("div",{class:"stat"},h("small",{},"Toplam alacak"),bal(all)),h("div",{class:"stat"},h("small",{},"Müşteri"),h("b",{},String(customers.length))),h("div",{class:"stat"},h("small",{},"Borçlu"),h("b",{},String(customers.filter(c=>totals(c).k>0).length))),h("div",{class:"stat"},h("small",{},"Hazırlanan ürün"),h("b",{class:"prep"},String(customers.reduce((s,c)=>s+prepCount(c),0))))));
+  const WKALL=waitBox(customers,true);
+  app.append(h("div",{class:"card stats s4",style:"margin-top:10px"},h("div",{class:"stat"},h("small",{},"Toplam alacak"),bal(all)),h("div",{class:"stat"},h("small",{},"Müşteri"),h("b",{},String(customers.length))),h("div",{class:"stat"},h("small",{},"Borçlu"),h("b",{},String(customers.filter(c=>totals(c).k>0).length))),WKALL.btn));
+  if(WKALL.panel)app.append(WKALL.panel);
   const ni=h("input",{placeholder:"Yeni fotoğrafçı / firma adı"}),ph=h("input",{placeholder:"Telefon (isteğe bağlı)"}),vn=h("input",{placeholder:"Vergi numarası"}),ad=h("input",{placeholder:"Adres"});
   const add=()=>{const n=ni.value.trim();if(!n)return;const id=uid();cur=id;save({id,name:n,phone:ph.value.trim(),fatura:{faturalanan:n,vno:vn.value.trim(),adres:ad.value.trim(),tel:ph.value.trim()},orders:[],payments:[],createdAt:Date.now()})};
   app.append(h("h2",{},"Yeni müşteri"),h("div",{class:"inl"},ni,ph,vn,ad,h("button",{onclick:add},"Ekle")));
