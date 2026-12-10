@@ -501,6 +501,22 @@ function tesDlg(c,o){
 function stBadge(c,o){const t=stOf(o);if(!t)return null;return h("button",{class:"stb "+t,title:t==="h"?"Hazır olarak işaretlemek için tıklayın":"Durumu değiştirmek (kargo, teslim) için tıklayın",onclick:()=>{if(t==="h"){o.st="r";save(c);return}stageDlg("Sipariş durumu",t,o.cargo,(k,cg)=>{o.st=k;if(cg)o.cargo=cg;else delete o.cargo;save(c)})}},(STN[t]||t)+(o.cargo&&(t==="k"||t==="t")?" · "+o.cargo:""))}
 const prevUnits=(c,n)=>sales(c).filter(x=>x.item===n||x.item===n+" (hediye)").reduce((a,x)=>a+x.qty,0);
 let draft=null;
+/* Müşteri sayfası: bekleyen işler (onay bekleyen + hazırlanan + kargoya verilecek) */
+let WKO=false;
+const noWork=it=>/^İndirim/i.test(it||"")||/tasar[ıi]m/i.test(it||"");
+function waitBox(c){
+  const G=[["w","⏳ Onay bekliyor"],["h","🛠 Hazırlanıyor"],["r","📦 Hazır · kargoya verilecek"]],M={w:{},h:{},r:{}};let n=0;
+  const add=(g,it,q,cv)=>{if(noWork(it))return;q=+q||1;const m=M[g][it]=M[g][it]||{q:0,c:[]};m.q+=q;if(cv)m.c.push(cv);n+=q};
+  (c.orders||[]).forEach(o=>{if(o.st==="h"||o.st==="r")add(o.st,o.item,o.qty,o.cover)});
+  try{pOrdPend(c.id).forEach(r=>add("w",r.item,r.qty,r.cover))}catch(e){}
+  const btn=h("button",{class:"stat",style:"background:none;border:0;border-left:1px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer",onclick:()=>{WKO=!WKO;render()}},h("small",{},"Bekleyen iş "+(n?(WKO?"▴":"▾"):"")),h("b",{},n+" adet"));
+  let panel=null;
+  if(WKO&&n){panel=h("div",{class:"card",style:"margin-top:8px"});
+    G.forEach(([g,lab])=>{const ks=Object.keys(M[g]);if(!ks.length)return;
+      panel.append(h("div",{style:"font-weight:700;margin:8px 0 2px"},lab));
+      ks.sort().forEach(k=>panel.append(h("div",{style:"display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)"},h("div",{},h("b",{},k),M[g][k].c.length?h("div",{class:"mut",style:"font-size:13px"},M[g][k].c.join(" · ")):null),h("b",{style:"white-space:nowrap"},M[g][k].q+" adet"))))})}
+  return {btn,panel}}
+
 /* Müşteri sayfası: sipariş arama + teslim edilenleri tek panelde toplama */
 let oq="",oqC=null,oqOpen=false,payOpen=false;
 const ordTxt=o=>trN([o.cover,o.ship&&o.ship.n,o.ship&&o.ship.a,o.addr,o.note,o.item,o.cargo,o.promo,o.date&&fmtD(o.date)].filter(Boolean).join(" "));
@@ -681,7 +697,9 @@ function detail(c){
   chd.append(h("div",{class:"top"},h("button",{class:"g sm",onclick:()=>leave(()=>{cur=null;render()})},"← Geri"),h("div",{class:"inl"},h("button",{class:"sm",onclick:()=>ozet(c)},"Cari hesap özeti"),arm("Hesabı sıfırla",()=>closeAcc(c)),arm("Müşteriyi sil",()=>delC(c.id)))));
   const fsum=c.fatura?[c.fatura.vno&&"VN: "+c.fatura.vno,c.fatura.adres].filter(Boolean).join(" · "):"";
   chd.append(h("div",{class:"cbar"},h("div",{class:"av"},ini(c.name)),h("div",{class:"cn"},h("div",{style:"display:flex;align-items:center;gap:10px;flex-wrap:wrap"},h("div",{class:"cname"},c.name),h("button",{class:"g sm",title:"Müşterinin adını / telefonunu düzenle",onclick:()=>editDlg("Müşteri bilgileri",[{k:"n",l:"Ad / firma adı",v:c.name},{k:"p",l:"Telefon",v:c.phone||"",m:"tel"}],v=>{const n=v.n.trim().replace(/\s+/g," ");if(!n)return"Ad boş olamaz.";if(customers.some(x=>x!==c&&String(x.name||"").toLocaleLowerCase("tr")===n.toLocaleLowerCase("tr")))return"Bu isimde başka bir müşteri var.";c.name=n;const p=v.p.trim();if(p)c.phone=p;else delete c.phone;save(c)})},"✏️ Düzenle"),h("button",{class:"g sm",title:"Fatura bilgilerini görüntüle / düzenle",onclick:()=>fDlg(c)},"🧾 Fatura bilgileri")),...(c.phone||fsum?[h("small",{},[c.phone,fsum].filter(Boolean).join(" · "))]:[])),h("div",{class:"ck"},h("small",{},"Kalan"),bal(t.k))));
-  app.append(h("div",{class:"card stats",style:"margin-top:10px"},h("div",{class:"stat"},h("small",{},"Sipariş"),h("b",{},fmt(t.o))),h("div",{class:"stat"},h("small",{},"Tahsilat"),h("b",{},fmt(t.p))),h("div",{class:"stat"},h("small",{},"Kalan"),bal(t.k))));
+  const WK=waitBox(c);
+  app.append(h("div",{class:"card stats s4",style:"margin-top:10px"},h("div",{class:"stat"},h("small",{},"Sipariş"),h("b",{},fmt(t.o))),h("div",{class:"stat"},h("small",{},"Tahsilat"),h("b",{},fmt(t.p))),h("div",{class:"stat"},h("small",{},"Kalan"),bal(t.k)),WK.btn));
+  if(WK.panel)app.append(WK.panel);
   app.append(pPendEl(c));pSync();
   PREQ.filter(r=>r.kind==="album"&&r.cid===c.id&&r.state==="merged"&&!r.seen).forEach(r=>{r.seen=Date.now();window.__preqUpd&&window.__preqUpd(r.id,{seen:r.seen})});
   const L=h("div",{class:"col"}),R=h("div",{class:"col"});app=L;

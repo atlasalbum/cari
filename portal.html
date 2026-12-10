@@ -18,9 +18,9 @@ h1{font-size:26px;margin:2px 0 4px;letter-spacing:-.02em}
 h2{display:flex;align-items:center;gap:8px;font-size:13px;margin:24px 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 h2::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--acc)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat.wk{cursor:pointer;text-align:left;font:inherit;color:inherit}.stat.wk:hover{border-color:var(--acc)}.wkl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.wkl:first-of-type{border-top:0}
 .stat small{display:block;color:var(--mut);font-size:12px}.stat b{font-size:20px}
-@media(max-width:560px){.stats{grid-template-columns:1fr}}
+@media(max-width:860px){.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.stats{grid-template-columns:1fr}}
 .list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .line{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
 .line:nth-child(even){background:var(--alt)}.line:last-child{border-bottom:0}
@@ -110,10 +110,11 @@ function render(){
   if(!P){return}
   if(!["ro","part","full"].includes(P.access)){note("Girişiniz Atlas Albüm tarafından kapatıldı.");return}
   if(!C){show(h("div",{class:"top"},brand()),h("p",{class:"hint"},"Cari hesabınız yükleniyor…"));return}
-  const full=P.access==="full",part=P.access==="part",t=tot(C);
+  const full=P.access==="full",part=P.access==="part",t=tot(C),WK=waitBox();
   const out=[h("div",{class:"top"},brand(),h("button",{class:"g sm",onclick:()=>{if(confirm("Çıkış yapılsın mı?"))Au.signOut(auth)}},"Çıkış"))];
   out.push(h("h1",{},C.name||P.name||""),h("div",{class:"hint",style:"margin:0 0 12px"},"Bu ekranda yalnızca kendi cari hesabınız görünür."),
-    h("div",{class:"stats"},h("div",{class:"card stat"},h("small",{},"Toplam sipariş"),h("b",{},fmt(t.o))),h("div",{class:"card stat"},h("small",{},"Ödenen"),h("b",{class:"neg"},fmt(t.p))),h("div",{class:"card stat"},h("small",{},t.k<0?"Fazla ödeme":"Kalan borç"),h("b",{class:t.k>0?"pos":"neg"},fmt(Math.abs(t.k))))));
+    h("div",{class:"stats"},h("div",{class:"card stat"},h("small",{},"Toplam sipariş"),h("b",{},fmt(t.o))),h("div",{class:"card stat"},h("small",{},"Ödenen"),h("b",{class:"neg"},fmt(t.p))),h("div",{class:"card stat"},h("small",{},t.k<0?"Fazla ödeme":"Kalan borç"),h("b",{class:t.k>0?"pos":"neg"},fmt(Math.abs(t.k)))),WK.btn));
+  if(WK.panel)out.push(WK.panel);
   if(full||part){
     out.push(h("div",{class:"card",style:"margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"},h("div",{style:"flex:1;min-width:200px"},h("b",{style:"font-size:17px"},"📸 Albüm gönder"),h("div",{class:"hint",style:"margin-top:2px"},"Ebat, kapak yazısı, kargo bilgileri ve sayfaları tek ekranda gönderin.")),h("button",{onclick:()=>albumDlg()},"Albüm gönder")));
     const PR=(P.prices||[]);
@@ -150,6 +151,22 @@ function render(){
   const y=scrollY;const ae=document.activeElement;if(ae&&ROOT.contains(ae)&&(ae.tagName==="INPUT"||ae.tagName==="SELECT")&&ae.value)return; // yazarken ekranı yenileme
   show(...out);scrollTo(0,y);
 }
+
+/* Bekleyen işler: onay bekleyen + hazırlanan + kargoya verilecek, ürün ürün adetleriyle */
+let WKO=false;
+const noWork=it=>/^İndirim/i.test(it||"")||/tasar[ıi]m/i.test(it||"");
+function waitBox(){
+  const G=[["w","⏳ Onay bekliyor"],["h","🛠 Hazırlanıyor"],["r","📦 Hazır · kargoya verilecek"]],M={w:{},h:{},r:{}};let n=0;
+  const add=(g,it,q,cv)=>{if(noWork(it))return;q=+q||1;const m=M[g][it]=M[g][it]||{q:0,c:[]};m.q+=q;if(cv)m.c.push(cv);n+=q};
+  (C.orders||[]).forEach(o=>{if(o.st==="h"||o.st==="r")add(o.st,o.item,o.qty,o.cover)});
+  R.forEach(r=>{if((r.kind==="order"||r.kind==="album")&&!r.state)add("w",r.item,r.qty,r.cover)});
+  const btn=h("button",{class:"card stat wk",onclick:()=>{WKO=!WKO;render()}},h("small",{},"Bekleyen işler "+(n?(WKO?"▴":"▾"):"")),h("b",{},n+" adet"));
+  let panel=null;
+  if(WKO&&n){panel=h("div",{class:"card",style:"margin-top:10px"});
+    G.forEach(([g,lab])=>{const ks=Object.keys(M[g]);if(!ks.length)return;
+      panel.append(h("div",{style:"font-weight:700;margin:8px 0 2px"},lab));
+      ks.sort().forEach(k=>panel.append(h("div",{class:"wkl"},h("div",{},h("b",{},k),M[g][k].c.length?h("div",{class:"hint",style:"margin:0"},M[g][k].c.join(" · ")):null),h("b",{style:"white-space:nowrap"},M[g][k].q+" adet"))))})}
+  return {btn,panel}}
 
 /* Sipariş arama + teslim edilenleri tek panelde toplama */
 let PQ="",PQO=false;
